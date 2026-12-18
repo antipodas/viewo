@@ -112,43 +112,146 @@ docs/            architecture, flow, agents, evaluation, decisions, lessons, ope
 
 ## Deploy with Databricks Asset Bundles
 
-Prerequisites: a workspace with Unity Catalog, serverless compute, Lakebase Autoscaling, Unity AI Gateway, AI Search, Databricks
-Apps and Genie. The [Databricks CLI](https://docs.databricks.com/dev-tools/cli/index.html) must be authenticated to that workspace.
+This is the path a new reader follows. The commands below were run against an empty Azure workspace (CLI v1.20.0, Python 3.11,
+Node 26). The steps were validated one by one during that build, and the order shown is the order that worked. Nothing in the
+repository holds a workspace value: the host comes from your CLI profile and the rest from environment variables, so you never edit
+`databricks.yml`.
 
-1. **Set the workspace values.** In `databricks.yml`, replace the placeholders in the `dev` target and in the `variables` block:
-   `<your-workspace-host>`, `<warehouse-id>` (a serverless SQL warehouse), `<experiment-id>` (created in step 4) and `<your-app-url>`
-   (the MCP app URL, available after its first deploy). Keep the target names `dev` and `prod`, or add your own.
-2. **Build the artefacts.**
-   ```bash
-   python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-   .venv/bin/python data_gen/generate.py                 # synthetic sources into out/landing
-   (cd frontend && npm install && npm run build)          # React build into apps/care_agent/static
-   .venv/bin/python gateway/render_model_services.py      # routing table into resources/04_ai_gateway.yml
-   ```
-3. **Validate and deploy the bundle.**
-   ```bash
-   export DATABRICKS_CONFIG_PROFILE=<your-profile>
-   databricks bundle validate -t dev
-   databricks bundle deploy -t dev
-   ```
-   The first deploy needs two passes, because some resources depend on others (the synced tables need the gold tables, and
-   Genie needs its tables). The full order, with expected errors and timings, is in [`docs/OPERATIONS.md`](docs/OPERATIONS.md#deploy-from-scratch).
-4. **Load the data and create the experiment.**
-   ```bash
-   databricks fs cp -r out/landing dbfs:/Volumes/viewo_care/raw/landing --profile <your-profile>
-   databricks bundle run viewo_care_lakehouse -t dev     # bronze, silver and gold
-   .venv/bin/python tools/setup_mlflow.py                 # prints the experiment id: put it in databricks.yml
-   .venv/bin/python tools/run_sql.py sql/05_bootstrap_from_scratch.sql sql/10_ai_factory_registries.sql sql/20_governance.sql sql/40_service_policies.sql
-   databricks bundle run bss_oss_mcp -t dev && databricks bundle run care_agent -t dev
-   .venv/bin/python scripts/lakebase_setup.py             # row-level security role and Lakehouse Sync
-   databricks bundle run bss_oss_mcp -t dev && databricks bundle run care_agent -t dev   # restart both apps
-   .venv/bin/python tools/run_sql.py sql/30_observability_views.sql   # after the apps have run once
-   ```
-5. **Attach the gateway policies.** After any deploy that changes a model service, run
-   `.venv/bin/python scripts/attach_service_policies.py` (add `--dry-run` to only check them).
+**Prerequisites**
 
-The bundle also creates the daily job (`viewo_care_daily`: ingest, churn model, serving refresh, evaluation, drift check), the
-benchmark job, the demo-preparation job, the three alerts and the Genie space.
+- A workspace with Unity Catalog, serverless SQL, serverless jobs and pipelines, Lakebase Autoscaling, Unity AI Gateway model
+  services, AI Search, Databricks Apps and Genie. You need the right to create a catalog and a secret scope.
+- Foundation model endpoints for the gateway routing table (`gateway/render_model_services.py`): `databricks-claude-haiku-5-5`,
+  `databricks-claude-sonnet-5-5`, `databricks-claude-sonnet-4-6`, `databricks-claude-opus-5-5`, `databricks-gpt-oss-120b`,
+  `databricks-llama-4-maverick`, `databricks-gpt-5-4-mini`, and the embedding endpoint `databricks-qwen3-embedding-0-6b`. They are
+  listed by `databricks serving-endpoints list`. If a name is missing, change the table and re-render (step 2).
+- Databricks CLI (v1.x), `uv`, Python 3.11, Node.js 20 or newer and npm.
+- Voice is optional. It needs an Azure AI Speech key (step 3). Text chat works without it.
+
+**1. Select the workspace (no files to edit)**
+
+```bash
+export DATABRICKS_CONFIG_PROFILE=<profile>        # the workspace comes from this profile
+databricks current-user me --profile "$DATABRICKS_CONFIG_PROFILE" -o json | head -3
+export DATABRICKS_WAREHOUSE_ID=<warehouse-id>     # a serverless SQL warehouse (databricks warehouses list)
+export BUNDLE_VAR_warehouse_id=$DATABRICKS_WAREHOUSE_ID   # without this, the bundle looks up "Serverless Starter Warehouse"
+export MLFLOW_DISABLE_AGENT_HINT=1
+```
+
+`BUNDLE_VAR_experiment_id` is set in step 5. Export it in every shell that runs `databricks bundle` commands from then on: an empty
+value makes the care app fail to deploy.
+
+**2. Build the artefacts**
+
+```bash
+uv venv .venv --python 3.11 && uv pip install --python .venv/bin/python -r requirements-dev.txt
+.venv/bin/python data_gen/generate.py                 # synthetic sources into out/landing (about 10 s; --anchor YYYY-MM-DD picks the demo day)
+(cd frontend && npm install && npm run build)         # React build into apps/care_agent/static
+.venv/bin/python gateway/render_model_services.py     # re-renders resources/04_ai_gateway.yml; git diff must show no change
+```
+
+**3. Voice key (optional)**
+
+```bash
+databricks secrets create-scope viewo-care
+echo -n "<speech-key>" | databricks secrets put-secret viewo-care azure-speech-key   # read from stdin, never in shell history
+```
+
+No Speech resource? Store any placeholder (`echo -n "not-configured" | ...`). The app still deploys, the speech token call fails
+and the app falls back to text.
+
+**4. First deploy (expected partial failure)**
+
+```bash
+databricks bundle validate -t dev
+databricks bundle deploy -t dev --auto-approve
+```
+
+This pass creates the catalog `viewo_care`, its schemas and volumes, the Lakeflow pipeline, the jobs, the dashboard, the three SQL
+alerts (paused), the Lakebase project, the five model services and the MCP app. It then fails on the objects that need data that does
+not exist yet: the five Lakebase synced tables, the vector search index and the Genie space (they read the gold and observability
+tables), and the care app with its grants (they depend on Genie). That is expected. Steps 5 to 7 create what is missing.
+
+**5. Load the data, run the pipeline, create the experiment, build the tables**
+
+```bash
+databricks fs cp -r out/landing dbfs:/Volumes/viewo_care/raw/landing --overwrite
+databricks bundle run viewo_care_lakehouse -t dev          # bronze, silver, gold: about 3 minutes on serverless
+.venv/bin/python tools/setup_mlflow.py                     # prints experiment_id (UC trace location viewo_care.observability.viewo_traces_*)
+export BUNDLE_VAR_experiment_id=<experiment-id> MLFLOW_EXPERIMENT_ID=<experiment-id>
+.venv/bin/python tools/run_sql.py sql/10_ai_factory_registries.sql sql/20_governance.sql sql/40_service_policies.sql sql/05_bootstrap_from_scratch.sql
+.venv/bin/python notebooks/04_churn_model.py               # trains and registers viewo_care.ai.churn_propensity (champion), writes ai.churn_scores: about 1.5 min
+RETRIGGER=0 .venv/bin/python notebooks/05_quality_drift.py  # creates observability.quality_drift (Genie reads it)
+```
+
+`sql/05_bootstrap_from_scratch.sql` creates empty placeholders for the tables the Genie space reads before the apps have run.
+Step 8 replaces the observability placeholders with real views.
+
+**6. Second deploy (must pass)**
+
+```bash
+databricks bundle deploy -t dev --auto-approve
+```
+
+Now the synced tables, the vector index (it starts syncing in the background), the Genie space, the care app and its grants are
+created. If an error still names a missing table, the Genie space or the experiment id, fix that input and deploy again.
+
+**7. Start the apps and wire Lakebase**
+
+```bash
+databricks bundle run bss_oss_mcp -t dev && databricks bundle run care_agent -t dev
+.venv/bin/python scripts/lakebase_setup.py                   # row-level security for the MCP app, Lakehouse Sync configs
+databricks bundle run bss_oss_mcp -t dev && databricks bundle run care_agent -t dev   # restart: Lakehouse Sync restarts Lakebase compute
+.venv/bin/python tools/rls_probe.py                          # expect "13/13 checks passed"
+```
+
+The care app finds the MCP app by name at startup, so nothing has to be copied from the MCP app's page.
+
+**8. First conversation, observability views, gateway policies**
+
+```bash
+.venv/bin/python tools/remote_test.py                       # the golden four-turn call through the deployed app
+.venv/bin/python tools/run_sql.py sql/30_observability_views.sql   # needs the ops.lb_*_history tables, so run it after the first call has synced
+.venv/bin/python scripts/attach_service_policies.py         # the jailbreak and registered-agent policies (add --dry-run to only check)
+```
+
+**9. Evaluation, Genie, tests**
+
+```bash
+.venv/bin/python tools/traffic.py                           # scenarios that produce the production traces the evaluation scores
+databricks bundle run viewo_care_daily -t dev               # ingest, churn, serving refresh, evaluation, drift check (the schedule stays paused)
+.venv/bin/python tools/ask_genie.py "How much have customers been over-billed, by region?"
+.venv/bin/python -m pytest -q tests
+```
+
+Open the care app with `databricks apps get viewo-care-agent -o json` (the `url` field). Presenters are the users listed in
+`VIEWO_DEMO_ADMINS`, which the bundle sets to the deployer.
+
+**Changing code afterwards.** A `bundle run` starts the source that was last deployed. After editing `apps/` or `notebooks/`, run
+`databricks bundle deploy -t dev --auto-approve` first, then `databricks bundle run <app> -t dev`.
+
+**Observed timings and cost (verification run, 2026-12-18).** Data generation 12 s, upload 10 s, Lakeflow pipeline 2.5 minutes,
+churn model 1.5 minutes. One golden call (four turns) cost about EUR 0.012 of model calls, measured by the app's own turn KPIs. The
+always-on cost is the infrastructure: two Databricks Apps while they run, the Lakebase autoscaling endpoint with Lakehouse Sync, and
+the AI Search endpoint. Stop the apps with `databricks apps stop viewo-bss-oss-mcp` and `databricks apps stop viewo-care-agent` when
+the demo is over. The daily job and the SQL alerts are paused in the bundle.
+
+**Troubleshooting (every item was hit while building this from scratch, and is fixed in the repo unless noted)**
+
+| You see | Cause and fix |
+|---|---|
+| `Schema 'viewo_care.observability' does not exist` on the model services | Fixed: model services depend on their schemas. Re-render `resources/04_ai_gateway.yml` if you edited the renderer. |
+| `Tree node with path .../viewo-care does not exist` on the alerts | Fixed: alerts use the bundle root folder. |
+| `UC_TAG_POLICY_VALUE_NOT_ALLOWED` in `sql/20_governance.sql` | Your workspace tag policy has different allowed values. This one accepts lowercase `public`, `internal`, `confidential`, `restricted`. Check with the tag-policy API. |
+| `For input string: ""` or `Must specify environment variable source` on `viewo-care-agent` | `BUNDLE_VAR_experiment_id` is empty. Export it (step 5) in the shell that runs the bundle command. |
+| `Table 'viewo_care.gold.*' does not exist` on synced tables or the vector index | Expected on the first deploy. Run the pipeline (step 5), then deploy again (step 6). |
+| Genie fails with `Table ... does not exist` | Run the SQL in step 5 (bootstrap placeholders), then deploy again. |
+| `421 Misdirected Request` from `/mcp` in the MCP app logs | Fixed: FastMCP's localhost DNS-rebinding check rejected the public app host. Redeploy the MCP app. |
+| `Request URL is missing an 'http://' or 'https://' protocol` in the care app | Fixed: the care app looks the MCP app up by name. If you set `VIEWO_MCP_URL` yourself, give the full URL ending in `/mcp`. |
+| `sql/30_observability_views.sql` cannot find `ops.lb_*_history` | Make one conversation (step 8) and wait a few minutes for Lakehouse Sync, then run it again. |
+| Speech token returns `401` in the care app logs | The Azure key is a placeholder (step 3). Text chat works. |
+| The app redeploys old code after you edit it | `bundle run` does not upload files. Run `bundle deploy` first. |
+| A `bundle run` on the care app fails after `lakebase_setup.py` | Restart both apps, then run `rls_probe.py`. Lakehouse Sync restarts the Lakebase compute, which leaves stale connections in the apps. |
 
 ## Run the demo
 

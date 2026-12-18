@@ -1,7 +1,7 @@
 # Operations: demo day, deploy and reset
 
 This is the runbook for the people who run the demo, or who deploy the bundle into a workspace. Placeholders such as
-`<target>`, `<profile>` and `<warehouse-id>` stand for your own values. The README has the short version.
+`<target>`, `<profile>` and `<warehouse-id>` stand for your own values. The README has the verified order.
 
 ## Demo day: start from a known state
 
@@ -50,11 +50,7 @@ embedding endpoint `databricks-qwen3-embedding-0-6b` is served:
 databricks registered-models list --catalog-name system --schema-name ai --profile <profile>
 ```
 
-**0. One bundle target per workspace.** Copy the `prod` block of `databricks.yml` under a new name for each workspace and set
-`workspace.host`, `workspace_url`, `warehouse_id` (`databricks warehouses list --profile <profile>`), `mcp_app_url` (shown on the app
-page once deployed) and `experiment_id` (set it in step 3). Per-workspace values live in the target's `variables`. Deployment state is
-kept per target in `.databricks/bundle/<target>/`, so a new target is a clean first deploy. The `parent_path` of the Genie, dashboard
-and alert resources (`resources/07`, `08`, `10`) points at the deployer's home folder. Change it if someone else deploys.
+**0. Workspace values.** Nothing per-workspace is committed. The workspace comes from the CLI profile, `warehouse_id` is looked up by name (override with `BUNDLE_VAR_warehouse_id`) and `experiment_id` is `BUNDLE_VAR_experiment_id` (set after `tools/setup_mlflow.py`). The MCP app URL is found by name at runtime. Deployment state is kept per target in `.databricks/bundle/<target>/`. A second workspace needs its own profile and its own `viewo_care` names, or a copy of the `dev` target in `databricks.yml` with a different `catalog` variable. The bundle sets the parent folder of the Genie, dashboard and alert resources to the bundle root, so nothing depends on a home folder.
 
 ```bash
 export DATABRICKS_CONFIG_PROFILE=<profile>; T=<target>
