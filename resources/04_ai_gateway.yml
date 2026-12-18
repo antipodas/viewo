@@ -4,7 +4,7 @@
 resources:
   model_services:
     intent_llm:
-      parent: schemas/${var.catalog}.ai
+      parent: schemas/${var.catalog}.${resources.schemas.ai.name}
       model_service_id: intent_llm
       comment: "Orchestrator · perception of the customer's words (intent, sentiment, PIN, consent) — guarded by the Jailbreak policy."
       config:
@@ -27,13 +27,13 @@ resources:
           - {key: RATE_LIMIT_KEY_SERVICE, renewal_period: RATE_LIMIT_RENEWAL_PERIOD_MINUTE, tokens: 2000000}
           - {key: RATE_LIMIT_KEY_USER_DEFAULT, renewal_period: RATE_LIMIT_RENEWAL_PERIOD_MINUTE, requests: 120}
         inference_table:
-          parent: schemas/${var.catalog}.observability
+          parent: schemas/${var.catalog}.${resources.schemas.observability.name}
           table_name_prefix: intent_llm
       grants:  # only the agent app may call the model services
         - principal: ${resources.apps.care_agent.service_principal_client_id}
           privileges: [EXECUTE]
     orchestrator_llm:
-      parent: schemas/${var.catalog}.ai
+      parent: schemas/${var.catalog}.${resources.schemas.ai.name}
       model_service_id: orchestrator_llm
       comment: "Orchestrator · low-latency spoken reply composition over screened content."
       config:
@@ -56,13 +56,13 @@ resources:
           - {key: RATE_LIMIT_KEY_SERVICE, renewal_period: RATE_LIMIT_RENEWAL_PERIOD_MINUTE, tokens: 2000000}
           - {key: RATE_LIMIT_KEY_USER_DEFAULT, renewal_period: RATE_LIMIT_RENEWAL_PERIOD_MINUTE, requests: 120}
         inference_table:
-          parent: schemas/${var.catalog}.observability
+          parent: schemas/${var.catalog}.${resources.schemas.observability.name}
           table_name_prefix: orchestrator_llm
       grants:  # only the agent app may call the model services
         - principal: ${resources.apps.care_agent.service_principal_client_id}
           privileges: [EXECUTE]
     agent_planner_llm:
-      parent: schemas/${var.catalog}.ai
+      parent: schemas/${var.catalog}.${resources.schemas.ai.name}
       model_service_id: agent_planner_llm
       comment: "Specialist agents' tool planner · fast, cheap tool-calling."
       config:
@@ -82,13 +82,13 @@ resources:
           - {key: RATE_LIMIT_KEY_SERVICE, renewal_period: RATE_LIMIT_RENEWAL_PERIOD_MINUTE, tokens: 3000000}
           - {key: RATE_LIMIT_KEY_USER_DEFAULT, renewal_period: RATE_LIMIT_RENEWAL_PERIOD_MINUTE, requests: 180}
         inference_table:
-          parent: schemas/${var.catalog}.observability
+          parent: schemas/${var.catalog}.${resources.schemas.observability.name}
           table_name_prefix: agent_planner_llm
       grants:  # only the agent app may call the model services
         - principal: ${resources.apps.care_agent.service_principal_client_id}
           privileges: [EXECUTE]
     billing_reasoning_llm:
-      parent: schemas/${var.catalog}.ai
+      parent: schemas/${var.catalog}.${resources.schemas.ai.name}
       model_service_id: billing_reasoning_llm
       comment: "Billing Agent · multi-document numeric reasoning over bills, CDRs and tariffs (A/B: Sonnet 5.5 vs gpt-oss-120b)."
       config:
@@ -115,13 +115,13 @@ resources:
           - {key: RATE_LIMIT_KEY_SERVICE, renewal_period: RATE_LIMIT_RENEWAL_PERIOD_MINUTE, tokens: 3000000}
           - {key: RATE_LIMIT_KEY_USER_DEFAULT, renewal_period: RATE_LIMIT_RENEWAL_PERIOD_MINUTE, requests: 60}
         inference_table:
-          parent: schemas/${var.catalog}.observability
+          parent: schemas/${var.catalog}.${resources.schemas.observability.name}
           table_name_prefix: billing_reasoning_llm
       grants:  # only the agent app may call the model services
         - principal: ${resources.apps.care_agent.service_principal_client_id}
           privileges: [EXECUTE]
     wifi_support_llm:
-      parent: schemas/${var.catalog}.ai
+      parent: schemas/${var.catalog}.${resources.schemas.ai.name}
       model_service_id: wifi_support_llm
       comment: "Tech Support Agent · RAG troubleshooting (canary 30% open-weights)."
       config:
@@ -148,7 +148,7 @@ resources:
           - {key: RATE_LIMIT_KEY_SERVICE, renewal_period: RATE_LIMIT_RENEWAL_PERIOD_MINUTE, tokens: 2000000}
           - {key: RATE_LIMIT_KEY_USER_DEFAULT, renewal_period: RATE_LIMIT_RENEWAL_PERIOD_MINUTE, requests: 120}
         inference_table:
-          parent: schemas/${var.catalog}.observability
+          parent: schemas/${var.catalog}.${resources.schemas.observability.name}
           table_name_prefix: wifi_support_llm
       grants:  # only the agent app may call the model services
         - principal: ${resources.apps.care_agent.service_principal_client_id}
