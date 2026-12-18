@@ -6,4 +6,4 @@ resources:
       file_path: ../dashboards/viewo_agentic_care.lvdash.json
       warehouse_id: ${var.warehouse_id}
       dataset_catalog: ${var.catalog}
-      parent_path: /Workspace/Users/you@example.com/viewo-care
+      parent_path: ${workspace.root_path}   # the bundle's own folder (exists before the resources are created)

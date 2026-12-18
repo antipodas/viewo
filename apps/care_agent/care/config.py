@@ -3,7 +3,9 @@ import os
 
 CATALOG = os.getenv("VIEWO_CATALOG", "viewo_care")
 WAREHOUSE_ID = os.getenv("DATABRICKS_WAREHOUSE_ID", "<warehouse-id>")
-MCP_URL = os.getenv("VIEWO_MCP_URL", "https://<your-app-url>")
+# MCP endpoint: VIEWO_MCP_URL (full URL ending in /mcp) if set; otherwise the URL of the app VIEWO_MCP_APP is looked up at startup.
+MCP_URL = os.getenv("VIEWO_MCP_URL", "")
+MCP_APP_NAME = os.getenv("VIEWO_MCP_APP", "viewo-bss-oss-mcp")
 KB_INDEX = os.getenv("VIEWO_KB_INDEX", f"{CATALOG}.ai.kb_chunks_index")
 MLFLOW_EXPERIMENT_ID = os.getenv("MLFLOW_EXPERIMENT_ID", "")
 GENIE_SPACE_ID = "" if os.getenv("VIEWO_GENIE_SPACE_ID", "unset") == "unset" else os.environ["VIEWO_GENIE_SPACE_ID"]

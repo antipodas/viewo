@@ -10,15 +10,15 @@ resources:
       config:
         command: ["python", "server.py"]
         env:
-          - {name: LAKEBASE_ENDPOINT, value: "projects/${var.lakebase_project}/branches/production/endpoints/primary"}
+          - {name: LAKEBASE_ENDPOINT, value: "projects/${resources.postgres_projects.viewo_care_pg.project_id}/branches/production/endpoints/primary"}
           - {name: CLAIM_AUTO_APPROVAL_LIMIT_EUR, value: "50"}
           - {name: MCP_WORKERS, value: "4"}
           - {name: VIEWO_DEMO_CONTROLS, value: "on"}      # enables the supervisor tool ops_reset_demo (demo workspace only)
       resources:
         - name: postgres
           postgres:
-            branch: projects/${var.lakebase_project}/branches/production
-            database: projects/${var.lakebase_project}/branches/production/databases/databricks-postgres
+            branch: projects/${resources.postgres_projects.viewo_care_pg.project_id}/branches/production
+            database: projects/${resources.postgres_projects.viewo_care_pg.project_id}/branches/production/databases/databricks-postgres
             permission: CAN_CONNECT_AND_CREATE
 
     care_agent:
@@ -35,9 +35,8 @@ resources:
           - {name: MLFLOW_DISABLE_AGENT_HINT, value: "1"}
           - {name: AZURE_SPEECH_KEY, value_from: azure-speech-key}
           - {name: AZURE_SPEECH_REGION, value: westeurope}
-          - {name: VIEWO_MCP_URL, value: "${var.mcp_app_url}/mcp"}   # ${resources.apps.*.url} resolved without scheme (tested 2026-10-21)
           - {name: VIEWO_GENIE_SPACE_ID, value: "${resources.genie_spaces.care_revenue_assurance.id}"}
-          - {name: LAKEBASE_ENDPOINT, value: "projects/${var.lakebase_project}/branches/production/endpoints/primary"}
+          - {name: LAKEBASE_ENDPOINT, value: "projects/${resources.postgres_projects.viewo_care_pg.project_id}/branches/production/endpoints/primary"}
           - {name: VIEWO_BILLING_THINKING, value: "off"}
           - {name: VIEWO_PREPARE_JOB_ID, value_from: demo-prepare-job}
           - {name: VIEWO_DEMO_ADMINS, value: "${workspace.current_user.userName}"}   # presenters allowed to reset / load demo data
@@ -48,8 +47,8 @@ resources:
           secret: {scope: viewo-care, key: azure-speech-key, permission: READ}
         - name: postgres
           postgres:
-            branch: projects/${var.lakebase_project}/branches/production
-            database: projects/${var.lakebase_project}/branches/production/databases/databricks-postgres
+            branch: projects/${resources.postgres_projects.viewo_care_pg.project_id}/branches/production
+            database: projects/${resources.postgres_projects.viewo_care_pg.project_id}/branches/production/databases/databricks-postgres
             permission: CAN_CONNECT_AND_CREATE
         - name: mcp-server
           app: {name: "${resources.apps.bss_oss_mcp.name}", permission: CAN_USE}

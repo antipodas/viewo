@@ -217,7 +217,7 @@ async def factory():
         except Exception:
             pass
         return {"agents": registry.AGENTS, "routing": registry.ROUTING, "model_services": services, "tools": tool_rows,
-                "mcp": {"server": config.MCP_URL, "discovered_tools": list(tools.discover_tools().keys())}, "kb_index": config.KB_INDEX,
+                "mcp": {"server": tools.mcp_url(), "discovered_tools": list(tools.discover_tools().keys())}, "kb_index": config.KB_INDEX,
                 "benchmark": bench, "prices": [{"model": k, "in": v[0], "out": v[1]} for k, v in sorted(llm.PRICES.items())]}
     return await asyncio.to_thread(_load)
 

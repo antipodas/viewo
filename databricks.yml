@@ -2,9 +2,11 @@
 # Everything that can be declared is declared here: catalog, schemas, volumes, the Lakeflow pipeline,
 # the orchestration jobs, Lakebase, AI Search, Unity AI Gateway model services, apps, dashboard, Genie and alerts.
 #
-# Before the first deploy, replace the <placeholders> below (or override them with --var), then:
+# No workspace value is committed. Select the workspace with a CLI profile and pass the rest as environment variables:
+#   export DATABRICKS_CONFIG_PROFILE=<profile>
 #   databricks bundle validate -t dev
-#   databricks bundle deploy -t dev
+#   databricks bundle deploy -t dev --auto-approve
+# (see README.md, "Deploy with Databricks Asset Bundles", for the two-pass order and BUNDLE_VAR_experiment_id)
 bundle:
   name: viewo_agentic_care
 
@@ -16,34 +18,21 @@ variables:
     description: Unity Catalog catalog for the whole solution
     default: viewo_care
   warehouse_id:
-    description: Serverless SQL warehouse used by apps, dashboard, Genie and alerts (id from the SQL Warehouses page)
-    default: <warehouse-id>
+    description: Serverless SQL warehouse for apps, dashboard, Genie and alerts. Looked up by name by default; override with BUNDLE_VAR_warehouse_id=<id>
+    lookup:
+      warehouse: Serverless Starter Warehouse
   lakebase_project:
     description: Lakebase Autoscaling project id
     default: viewo-care
   experiment_id:
-    description: MLflow experiment with a UC trace location (created by tools/setup_mlflow.py, id printed by that script)
-    default: <experiment-id>
-  workspace_url:
-    description: Host of the target workspace, for the apps that build absolute links
-    default: https://<your-workspace-host>
-  mcp_app_url:
-    description: URL of the viewo-bss-oss-mcp app once it is deployed (shown on the app page)
-    default: https://<your-app-url>
+    description: MLflow experiment with a UC trace location. tools/setup_mlflow.py prints its id after the first deploy; pass it with BUNDLE_VAR_experiment_id=<id> and deploy again
+    default: ""
 
+# The workspace comes from the CLI profile (DATABRICKS_CONFIG_PROFILE or --profile), so no host is committed.
+# Per-workspace values are passed as BUNDLE_VAR_<name> environment variables (see the README).
 targets:
   dev:
     default: true
-    workspace:
-      host: https://<your-workspace-host>
-  prod:
-    workspace:
-      host: https://<your-workspace-host>
-    variables:
-      warehouse_id: <warehouse-id>
-      workspace_url: https://<your-workspace-host>
-      mcp_app_url: https://<your-app-url>
-      experiment_id: "<experiment-id>"
 
 sync:
   include:

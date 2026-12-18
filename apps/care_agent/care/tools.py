@@ -39,10 +39,18 @@ KB_TOOL = {
 }
 
 
+def mcp_url() -> str:
+    """The MCP endpoint. The bundle cannot resolve another app's URL, so unless VIEWO_MCP_URL is set the app is looked up by name."""
+    if config.MCP_URL:
+        return config.MCP_URL
+    url = ws().apps.get(config.MCP_APP_NAME).url.rstrip("/")
+    return (url if url.startswith("http") else f"https://{url}") + "/mcp"
+
+
 def mcp() -> DatabricksMCPClient:
     global _mcp
     if _mcp is None:
-        _mcp = DatabricksMCPClient(server_url=config.MCP_URL, workspace_client=ws())
+        _mcp = DatabricksMCPClient(server_url=mcp_url(), workspace_client=ws())
     return _mcp
 
 
