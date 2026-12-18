@@ -1,0 +1,2 @@
+invoice_id,processed_at,ai_extract_version,mode,holder_on_bill,total_eur,charged_call_to,charged_ex_vat_eur,confidence,citation_bbox_of_that_line
+INV-202609-004217,2026-10-21T18:08:27.589Z,2.1,precision,Alex Byrne-Kelly,107.52,014785523,0.45,0.98,"{""bbox"":[{""coord"":[154,802,1499,875],""page_id"":1}],""id"":4}"

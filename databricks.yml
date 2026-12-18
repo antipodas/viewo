@@ -1,0 +1,50 @@
+# Viewo Telecom · Agentic Customer Care: Databricks Asset Bundle (DAB)
+# Everything that can be declared is declared here: catalog, schemas, volumes, the Lakeflow pipeline,
+# the orchestration jobs, Lakebase, AI Search, Unity AI Gateway model services, apps, dashboard, Genie and alerts.
+#
+# Before the first deploy, replace the <placeholders> below (or override them with --var), then:
+#   databricks bundle validate -t dev
+#   databricks bundle deploy -t dev
+bundle:
+  name: viewo_agentic_care
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for the whole solution
+    default: viewo_care
+  warehouse_id:
+    description: Serverless SQL warehouse used by apps, dashboard, Genie and alerts (id from the SQL Warehouses page)
+    default: <warehouse-id>
+  lakebase_project:
+    description: Lakebase Autoscaling project id
+    default: viewo-care
+  experiment_id:
+    description: MLflow experiment with a UC trace location (created by tools/setup_mlflow.py, id printed by that script)
+    default: <experiment-id>
+  workspace_url:
+    description: Host of the target workspace, for the apps that build absolute links
+    default: https://<your-workspace-host>
+  mcp_app_url:
+    description: URL of the viewo-bss-oss-mcp app once it is deployed (shown on the app page)
+    default: https://<your-app-url>
+
+targets:
+  dev:
+    default: true
+    workspace:
+      host: https://<your-workspace-host>
+  prod:
+    workspace:
+      host: https://<your-workspace-host>
+    variables:
+      warehouse_id: <warehouse-id>
+      workspace_url: https://<your-workspace-host>
+      mcp_app_url: https://<your-app-url>
+      experiment_id: "<experiment-id>"
+
+sync:
+  include:
+    - apps/care_agent/static/**   # React build output (not versioned: run `npm run build` in frontend/ first)

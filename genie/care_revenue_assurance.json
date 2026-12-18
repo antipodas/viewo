@@ -1,0 +1,416 @@
+{
+ "version": 2,
+ "config": {
+  "sample_questions": [
+   {
+    "id": "a0000000000000000000000000000001",
+    "question": [
+     "How much do we owe customers because of the legacy rating code, by region?"
+    ]
+   },
+   {
+    "id": "a0000000000000000000000000000002",
+    "question": [
+     "What is the AI containment rate by intent over the last 30 days?"
+    ]
+   },
+   {
+    "id": "a0000000000000000000000000000003",
+    "question": [
+     "How many routers are affected by KI-2026-117 and where?"
+    ]
+   },
+   {
+    "id": "a0000000000000000000000000000004",
+    "question": [
+     "What would the annual contact-centre savings be company-wide if AI contains billing and WiFi contacts at the pilot rate?"
+    ]
+   },
+   {
+    "id": "a0000000000000000000000000000005",
+    "question": [
+     "What did the retry storm on the billing model cost us and when?"
+    ]
+   },
+   {
+    "id": "a0000000000000000000000000000006",
+    "question": [
+     "Which model gives the best quality per euro for invoice reasoning?"
+    ]
+   },
+   {
+    "id": "a0000000000000000000000000000007",
+    "question": [
+     "What does the AI cost per contained contact versus a human-handled contact, by intent?"
+    ]
+   },
+   {
+    "id": "a0000000000000000000000000000008",
+    "question": [
+     "Did the quality drift monitor raise any alert in the last 7 days, and what did it trigger?"
+    ]
+   },
+   {
+    "id": "a0000000000000000000000000000009",
+    "question": [
+     "How many high churn-risk customers were over-charged by the legacy rating code, and how much do we owe them?"
+    ]
+   }
+  ]
+ },
+ "data_sources": {
+  "tables": [
+   {
+    "identifier": "viewo_care.ai.agent_evaluation",
+    "column_configs": [
+     {
+      "column_name": "pass_rate",
+      "synonyms": [
+       "score",
+       "judge pass rate"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     }
+    ]
+   },
+   {
+    "identifier": "viewo_care.ai.churn_model_runs"
+   },
+   {
+    "identifier": "viewo_care.ai.churn_scores",
+    "column_configs": [
+     {
+      "column_name": "churn_risk",
+      "synonyms": [
+       "churn propensity",
+       "churn score",
+       "risk of leaving"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     },
+     {
+      "column_name": "risk_band",
+      "synonyms": [
+       "churn band",
+       "risk level"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     }
+    ]
+   },
+   {
+    "identifier": "viewo_care.ai.model_benchmark",
+    "column_configs": [
+     {
+      "column_name": "quality_score",
+      "synonyms": [
+       "quality",
+       "accuracy score"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     }
+    ]
+   },
+   {
+    "identifier": "viewo_care.gold.care_baseline_monthly",
+    "column_configs": [
+     {
+      "column_name": "aht_min",
+      "synonyms": [
+       "average handle time",
+       "AHT"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     },
+     {
+      "column_name": "contact_cost_eur",
+      "synonyms": [
+       "cost to serve",
+       "care cost"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     },
+     {
+      "column_name": "fcr_rate",
+      "synonyms": [
+       "first contact resolution",
+       "FCR"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     },
+     {
+      "column_name": "reason",
+      "synonyms": [
+       "contact reason",
+       "call reason"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     },
+     {
+      "column_name": "truck_rolls",
+      "synonyms": [
+       "engineer visits",
+       "truck rolls"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     }
+    ]
+   },
+   {
+    "identifier": "viewo_care.gold.ki117_exposure",
+    "column_configs": [
+     {
+      "column_name": "routers_affected",
+      "synonyms": [
+       "affected routers",
+       "impacted hubs"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     }
+    ]
+   },
+   {
+    "identifier": "viewo_care.gold.revenue_assurance_findings",
+    "column_configs": [
+     {
+      "column_name": "misrated_calls",
+      "synonyms": [
+       "wrong calls",
+       "misrated calls"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     },
+     {
+      "column_name": "overcharge_eur_inc_vat",
+      "synonyms": [
+       "overcharge",
+       "refund owed",
+       "amount owed"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     },
+     {
+      "column_name": "region",
+      "synonyms": [
+       "area",
+       "county"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     }
+    ]
+   },
+   {
+    "identifier": "viewo_care.observability.ai_kpis_daily",
+    "column_configs": [
+     {
+      "column_name": "ai_cost_eur",
+      "synonyms": [
+       "AI cost",
+       "LLM cost"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     },
+     {
+      "column_name": "contained",
+      "synonyms": [
+       "resolved by AI",
+       "containment"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     },
+     {
+      "column_name": "human_cost_avoided_eur",
+      "synonyms": [
+       "savings",
+       "cost avoided"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     },
+     {
+      "column_name": "primary_intent",
+      "synonyms": [
+       "intent",
+       "reason"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     },
+     {
+      "column_name": "source",
+      "synonyms": [
+       "pilot or live"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     }
+    ]
+   },
+   {
+    "identifier": "viewo_care.observability.ai_steps_daily",
+    "column_configs": [
+     {
+      "column_name": "agent",
+      "synonyms": [
+       "agent name"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     },
+     {
+      "column_name": "model",
+      "synonyms": [
+       "LLM",
+       "model served"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     },
+     {
+      "column_name": "retry_cost_eur",
+      "synonyms": [
+       "retry overspend"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     }
+    ]
+   },
+   {
+    "identifier": "viewo_care.observability.billing_claims",
+    "column_configs": [
+     {
+      "column_name": "amount_eur",
+      "synonyms": [
+       "refund amount"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     },
+     {
+      "column_name": "status",
+      "synonyms": [
+       "claim status"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     }
+    ]
+   },
+   {
+    "identifier": "viewo_care.observability.live_conversations"
+   },
+   {
+    "identifier": "viewo_care.observability.quality_drift",
+    "column_configs": [
+     {
+      "column_name": "status",
+      "synonyms": [
+       "drift alert",
+       "alert status"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     }
+    ]
+   },
+   {
+    "identifier": "viewo_care.observability.release_events"
+   },
+   {
+    "identifier": "viewo_care.observability.tech_tickets",
+    "column_configs": [
+     {
+      "column_name": "status",
+      "synonyms": [
+       "ticket status"
+      ],
+      "enable_format_assistance": true,
+      "enable_entity_matching": true
+     }
+    ]
+   }
+  ]
+ },
+ "instructions": {
+  "text_instructions": [
+   {
+    "id": "c0000000000000000000000000000001",
+    "content": [
+     "## PURPOSE\n- Answer business and operational questions about Viewo Telecom's AI customer care (orchestrator + Billing agent + Tech Support agent) and revenue assurance. Answer in English, amounts in EUR.\n## SCALE\n- The data is a representative 10,000-customer synthetic sample. Viewo Telecom has ~1.4 million customers: when the user asks for company-wide / annual figures, multiply counts and EUR amounts from the sample by 140 and say so explicitly. Contact history covers 12 months.\n## DEFINITIONS\n- Containment = contained / interactions (AI resolved without a human). Pilot data has source = 'pilot_synthetic'; real demo conversations have source = 'live'.\n- Human cost per contact by channel: voice 4.80, webchat 1.90, whatsapp 2.10, app 1.60 EUR. Truck roll (engineer visit) = 95 EUR.\n- Revenue assurance: national fixed calls rated with the legacy code NFX_LEGACY_OOB on unlimited plans are overcharges that must be refunded (gold.revenue_assurance_findings).\n- KI-2026-117 = Smart Hub 6 WiFi radio fails after firmware 3.4.2; fixable with a remote reboot (92% success).\n- Retries / failed calls = ai_steps_daily.failed_calls; retry overspend = retry_cost_eur. Releases (prompt, routing, guardrail changes) are in observability.release_events.\n## AI PILOT PERFORMANCE (the agents asked about themselves)\n- Cost per contained contact = sum(ai_cost_eur) / sum(contained) in observability.ai_kpis_daily; compare with the human cost per contact of the same channel (human_cost_avoided_eur / contained).\n- Judge and code-scorer pass rates per evaluation run are in ai.agent_evaluation. observability.quality_drift holds the daily drift checks (status OK / WATCH / ALERT, latest vs baseline, delta in percentage points; for cost_per_contained_eur the delta is in %). Rows with mode = 'drill' are fire drills of the alerting path, not real incidents: always say so.\n## CHURN\n- ai.churn_scores = churn propensity per customer (probability of a switch request within 60 days) from the Unity Catalog champion model viewo_care.ai.churn_propensity; risk_band high >= 0.25, medium >= 0.12. ai.churn_model_runs = one row per training run (hold-out AUC, gate decision).\n## STYLE\n- Round percentages to 1 decimal and EUR to 2 decimals (4 for per-interaction cost). Always state the period used."
+    ]
+   }
+  ],
+  "example_question_sqls": [
+   {
+    "id": "b0000000000000000000000000000001",
+    "question": [
+     "How much do we owe customers because of the legacy rating code, by region?"
+    ],
+    "sql": [
+     "SELECT region, count(DISTINCT customer_id) AS customers_affected, sum(misrated_calls) AS misrated_calls, round(sum(overcharge_eur_inc_vat), 2) AS owed_eur_sample, round(sum(overcharge_eur_inc_vat) * 140, 0) AS owed_eur_company_wide_est FROM viewo_care.gold.revenue_assurance_findings GROUP BY region ORDER BY owed_eur_sample DESC"
+    ]
+   },
+   {
+    "id": "b0000000000000000000000000000002",
+    "question": [
+     "AI containment rate by intent over the last 30 days"
+    ],
+    "sql": [
+     "SELECT primary_intent, sum(interactions) AS interactions, round(sum(contained) * 100.0 / sum(interactions), 1) AS containment_pct, round(sum(ai_cost_eur) / sum(interactions), 4) AS ai_cost_per_interaction_eur FROM viewo_care.observability.ai_kpis_daily WHERE day >= current_date() - INTERVAL 30 DAYS GROUP BY primary_intent ORDER BY interactions DESC"
+    ]
+   },
+   {
+    "id": "b0000000000000000000000000000003",
+    "question": [
+     "Annual human contact-centre cost of billing and WiFi contacts"
+    ],
+    "sql": [
+     "SELECT reason, sum(contacts) AS contacts_12m_sample, round(sum(contact_cost_eur), 0) AS cost_eur_sample, sum(contacts) * 140 AS contacts_company_wide_est, round(sum(contact_cost_eur) * 140, 0) AS cost_eur_company_wide_est FROM viewo_care.gold.care_baseline_monthly WHERE reason IN ('billing_query', 'billing_dispute', 'wifi_issue', 'fibre_outage') GROUP BY reason ORDER BY cost_eur_sample DESC"
+    ]
+   },
+   {
+    "id": "b0000000000000000000000000000004",
+    "question": [
+     "What does the AI cost per contained contact versus a human-handled contact, by intent, over the last 30 days?"
+    ],
+    "sql": [
+     "SELECT primary_intent, sum(interactions) AS interactions, round(sum(contained) * 100.0 / sum(interactions), 1) AS containment_pct, round(sum(ai_cost_eur) / nullif(sum(contained), 0), 4) AS ai_cost_per_contained_eur, round(sum(human_cost_avoided_eur) / nullif(sum(contained), 0), 2) AS human_cost_per_contact_eur, round(sum(human_cost_avoided_eur) / nullif(sum(ai_cost_eur), 0), 1) AS human_to_ai_cost_ratio FROM viewo_care.observability.ai_kpis_daily WHERE day >= current_date() - INTERVAL 30 DAYS GROUP BY primary_intent ORDER BY interactions DESC"
+    ]
+   },
+   {
+    "id": "b0000000000000000000000000000005",
+    "question": [
+     "Did the quality drift monitor raise any alert or warning in the last 7 days, and what did it trigger?"
+    ],
+    "sql": [
+     "SELECT checked_at, mode, status, signal, scope, current, baseline, delta, action, action_run_id FROM viewo_care.observability.quality_drift WHERE status <> 'OK' AND checked_at >= current_timestamp() - INTERVAL 7 DAYS ORDER BY checked_at DESC"
+    ]
+   },
+   {
+    "id": "b0000000000000000000000000000006",
+    "question": [
+     "How many high churn-risk customers were over-charged by the legacy rating code, and how much do we owe them?"
+    ],
+    "sql": [
+     "SELECT s.risk_band, count(*) AS customers, count(f.customer_id) AS overcharged_customers, round(sum(f.overcharge_eur_inc_vat), 2) AS owed_eur_sample, round(avg(s.churn_risk), 3) AS avg_churn_risk FROM viewo_care.ai.churn_scores s LEFT JOIN viewo_care.gold.revenue_assurance_findings f ON f.customer_id = s.customer_id GROUP BY s.risk_band ORDER BY avg_churn_risk DESC"
+    ]
+   }
+  ]
+ }
+}

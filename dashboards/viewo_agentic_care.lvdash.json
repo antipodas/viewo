@@ -1,0 +1,2525 @@
+{
+ "datasets": [
+  {
+   "name": "ds_kpis",
+   "displayName": "AI care KPIs (pilot + live)",
+   "queryLines": [
+    "SELECT day AS event_date, channel, primary_intent, source, interactions, contained, multi_intent, ai_cost_eur, human_cost_avoided_eur,\n",
+    "       refunded_eur, truck_rolls_avoided, coalesce(csat, 0) * interactions AS csat_x_n, CASE WHEN csat IS NULL THEN 0 ELSE interactions END AS csat_n\n",
+    "FROM observability.ai_kpis_daily\n"
+   ],
+   "columns": [
+    {
+     "displayName": "Interactions",
+     "expression": "SUM(`interactions`)"
+    },
+    {
+     "displayName": "Containment",
+     "expression": "SUM(`contained`) / SUM(`interactions`)"
+    },
+    {
+     "displayName": "AI cost",
+     "expression": "SUM(`ai_cost_eur`)"
+    },
+    {
+     "displayName": "AI cost per interaction",
+     "expression": "SUM(`ai_cost_eur`) / SUM(`interactions`)"
+    },
+    {
+     "displayName": "Human cost avoided",
+     "expression": "SUM(`human_cost_avoided_eur`)"
+    },
+    {
+     "displayName": "Truck rolls avoided",
+     "expression": "SUM(`truck_rolls_avoided`)"
+    },
+    {
+     "displayName": "Net benefit",
+     "expression": "SUM(`human_cost_avoided_eur`) + 95 * SUM(`truck_rolls_avoided`) - SUM(`ai_cost_eur`)"
+    },
+    {
+     "displayName": "Refunds to customers",
+     "expression": "SUM(`refunded_eur`)"
+    },
+    {
+     "displayName": "Multi-intent share",
+     "expression": "SUM(`multi_intent`) / SUM(`interactions`)"
+    },
+    {
+     "displayName": "CSAT",
+     "expression": "SUM(`csat_x_n`) / SUM(`csat_n`)"
+    }
+   ]
+  },
+  {
+   "name": "ds_steps",
+   "displayName": "AI agent steps (pilot + live)",
+   "queryLines": [
+    "SELECT day AS event_date, CASE WHEN agent = 'orchestrator' THEN 'Orchestrator' WHEN agent = 'billing_agent' THEN 'Billing Agent' WHEN agent = 'tech_support_agent' THEN 'Tech Support Agent' ELSE agent END AS agent_label, model, source, calls, failed_calls, input_tokens, output_tokens, cost_eur, retry_cost_eur,\n",
+    "       p50_latency_ms * calls AS p50_x_calls, p95_latency_ms\n",
+    "FROM observability.ai_steps_daily\n"
+   ],
+   "columns": [
+    {
+     "displayName": "LLM calls",
+     "expression": "SUM(`calls`)"
+    },
+    {
+     "displayName": "Failure rate",
+     "expression": "SUM(`failed_calls`) / SUM(`calls`)"
+    },
+    {
+     "displayName": "Step cost",
+     "expression": "SUM(`cost_eur`)"
+    },
+    {
+     "displayName": "Retry overspend",
+     "expression": "SUM(`retry_cost_eur`)"
+    },
+    {
+     "displayName": "Output tokens",
+     "expression": "SUM(`output_tokens`)"
+    },
+    {
+     "displayName": "Weighted p50 latency",
+     "expression": "SUM(`p50_x_calls`) / SUM(`calls`)"
+    }
+   ]
+  },
+  {
+   "name": "ds_baseline",
+   "displayName": "Human contact-centre baseline (12 months)",
+   "queryLines": [
+    "SELECT month, reason, channel, contacts, aht_min * contacts AS aht_x_n, fcr_rate * contacts AS fcr_x_n, repeat_7d_rate * contacts AS repeat_x_n,\n",
+    "       truck_rolls, truck_roll_cost_eur, contact_cost_eur\n",
+    "FROM gold.care_baseline_monthly\n"
+   ],
+   "columns": [
+    {
+     "displayName": "Contacts",
+     "expression": "SUM(`contacts`)"
+    },
+    {
+     "displayName": "Care cost",
+     "expression": "SUM(`contact_cost_eur`) + SUM(`truck_roll_cost_eur`)"
+    },
+    {
+     "displayName": "FCR",
+     "expression": "SUM(`fcr_x_n`) / SUM(`contacts`)"
+    },
+    {
+     "displayName": "AHT minutes",
+     "expression": "SUM(`aht_x_n`) / SUM(`contacts`)"
+    },
+    {
+     "displayName": "Repeat within 7 days",
+     "expression": "SUM(`repeat_x_n`) / SUM(`contacts`)"
+    },
+    {
+     "displayName": "Truck rolls",
+     "expression": "SUM(`truck_rolls`)"
+    }
+   ]
+  },
+  {
+   "name": "ds_leak",
+   "displayName": "Revenue assurance findings",
+   "queryLines": [
+    "SELECT region, segment, value_tier, customer_id, misrated_calls, overcharge_eur_inc_vat FROM gold.revenue_assurance_findings\n"
+   ],
+   "columns": [
+    {
+     "displayName": "Customers affected",
+     "expression": "COUNT(DISTINCT `customer_id`)"
+    },
+    {
+     "displayName": "Owed to customers",
+     "expression": "SUM(`overcharge_eur_inc_vat`)"
+    },
+    {
+     "displayName": "Misrated calls",
+     "expression": "SUM(`misrated_calls`)"
+    }
+   ]
+  },
+  {
+   "name": "ds_ki",
+   "displayName": "KI-2026-117 exposure",
+   "queryLines": [
+    "SELECT region, routers_affected, remote_fix_success_rate FROM gold.ki117_exposure\n"
+   ],
+   "columns": [
+    {
+     "displayName": "Routers affected",
+     "expression": "SUM(`routers_affected`)"
+    }
+   ]
+  },
+  {
+   "name": "ds_eval",
+   "displayName": "Latest evaluation of production traces",
+   "queryLines": [
+    "SELECT scorer, pass_rate, n_traces, evaluated_at FROM ai.agent_evaluation\n",
+    "QUALIFY row_number() OVER (PARTITION BY scorer ORDER BY evaluated_at DESC) = 1\n"
+   ]
+  },
+  {
+   "name": "ds_bench",
+   "displayName": "Model benchmark",
+   "queryLines": [
+    "SELECT use_case, model, quality_score, p50_latency_ms / 1000.0 AS p50_latency_s, cost_eur_per_call, benchmarked_at FROM ai.model_benchmark\n",
+    "QUALIFY row_number() OVER (PARTITION BY use_case, model ORDER BY benchmarked_at DESC) = 1\n"
+   ]
+  },
+  {
+   "name": "ds_live",
+   "displayName": "Live conversations (Lakebase → Lakehouse Sync)",
+   "queryLines": [
+    "SELECT conversation_id, started_at, primary_intent, resolution, turns, ai_cost_eur, refunded_eur, truck_roll_avoided, guardrail_triggers\n",
+    "FROM observability.live_conversations ORDER BY started_at DESC LIMIT 50\n"
+   ]
+  },
+  {
+   "name": "ds_drift",
+   "displayName": "Quality drift monitor (latest check)",
+   "queryLines": [
+    "SELECT checked_at, mode, status, signal, scope, current, baseline, delta, why, action, action_run_id\n",
+    "FROM observability.quality_drift\n",
+    "WHERE check_id IN (SELECT check_id FROM (SELECT check_id, max(checked_at) AS t FROM observability.quality_drift GROUP BY check_id) ORDER BY t DESC LIMIT 2)\n",
+    "ORDER BY CASE status WHEN 'ALERT' THEN 0 WHEN 'WATCH' THEN 1 ELSE 2 END, checked_at DESC, signal, scope\n"
+   ]
+  },
+  {
+   "name": "ds_churn",
+   "displayName": "Churn propensity (UC champion model)",
+   "queryLines": [
+    "SELECT s.risk_band, s.model_version, count(*) AS customers, avg(s.churn_risk) AS avg_risk,\n",
+    "       count_if(f.customer_id IS NOT NULL) AS overcharged_customers\n",
+    "FROM ai.churn_scores s LEFT JOIN gold.revenue_assurance_findings f ON f.customer_id = s.customer_id\n",
+    "GROUP BY ALL\n"
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "name": "business",
+   "displayName": "Business outcomes",
+   "pageType": "PAGE_TYPE_CANVAS",
+   "layoutVersion": "GRID_V1",
+   "layout": [
+    {
+     "widget": {
+      "name": "b_title",
+      "multilineTextboxSpec": {
+       "lines": [
+        "## Business outcomes · AI customer care\n",
+        "\n",
+        "45-day AI pilot (synthetic) + live conversations · containment, cost to serve, refunds and engineer visits avoided. Sample = 10,000 customers (×140 for company-wide)."
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "b_k1",
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(Interactions)",
+         "displayName": "AI-handled interactions",
+         "format": {
+          "type": "number",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "AI-handled interactions"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "measure(Interactions)",
+           "expression": "MEASURE(`Interactions`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 2,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "b_k2",
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(Containment)",
+         "displayName": "Containment (resolved by AI)",
+         "format": {
+          "type": "number-percent",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Containment (resolved by AI)"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "measure(Containment)",
+           "expression": "MEASURE(`Containment`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 2,
+      "y": 2,
+      "width": 2,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "b_k3",
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(Human cost avoided)",
+         "displayName": "Human cost avoided",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "EUR",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 2
+          }
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Human cost avoided"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "measure(Human cost avoided)",
+           "expression": "MEASURE(`Human cost avoided`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 4,
+      "y": 2,
+      "width": 2,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "b_k4",
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(Truck rolls avoided)",
+         "displayName": "Engineer visits avoided",
+         "format": {
+          "type": "number",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Engineer visits avoided"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "measure(Truck rolls avoided)",
+           "expression": "MEASURE(`Truck rolls avoided`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 6,
+      "y": 2,
+      "width": 2,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "b_k5",
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(Net benefit)",
+         "displayName": "Net benefit (avoided − AI cost)",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "EUR",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 2
+          }
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Net benefit (avoided − AI cost)",
+        "showDescription": true,
+        "description": "Human cost avoided + €95 per truck roll avoided − AI cost"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "measure(Net benefit)",
+           "expression": "MEASURE(`Net benefit`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 8,
+      "y": 2,
+      "width": 2,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "b_k6",
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(AI cost per interaction)",
+         "displayName": "AI cost per interaction",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "EUR",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 4
+          }
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "AI cost per interaction"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "measure(AI cost per interaction)",
+           "expression": "MEASURE(`AI cost per interaction`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 10,
+      "y": 2,
+      "width": 2,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "b_trend",
+      "spec": {
+       "version": 3,
+       "widgetType": "line",
+       "encodings": {
+        "x": {
+         "fieldName": "daily(event_date)",
+         "scale": {
+          "type": "temporal"
+         },
+         "displayName": "Day"
+        },
+        "y": {
+         "scale": {
+          "type": "quantitative"
+         },
+         "format": {
+          "type": "number-percent",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         },
+         "fieldName": "measure(Containment)",
+         "displayName": "Containment"
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Containment per day · with AI releases",
+        "showDescription": true,
+        "description": "Vertical lines = releases (prompt v2 after evaluation, a routing misconfiguration and its rollback)"
+       },
+       "annotations": [
+        {
+         "type": "vertical-line",
+         "encodings": {
+          "x": {
+           "dataValue": "2026-09-27T00:00:00.000",
+           "dataType": "DATETIME"
+          },
+          "label": {
+           "value": "orchestrator_compose v2"
+          },
+          "color": {
+           "value": {
+            "themeColorType": "visualizationColors",
+            "position": 1
+           }
+          }
+         }
+        },
+        {
+         "type": "vertical-line",
+         "encodings": {
+          "x": {
+           "dataValue": "2026-10-06T00:00:00.000",
+           "dataType": "DATETIME"
+          },
+          "label": {
+           "value": "billing_reasoning_llm fallback-misconfig"
+          },
+          "color": {
+           "value": {
+            "themeColorType": "visualizationColors",
+            "position": 3
+           }
+          }
+         }
+        },
+        {
+         "type": "vertical-line",
+         "encodings": {
+          "x": {
+           "dataValue": "2026-10-07T00:00:00.000",
+           "dataType": "DATETIME"
+          },
+          "label": {
+           "value": "billing_reasoning_llm rollback"
+          },
+          "color": {
+           "value": {
+            "themeColorType": "visualizationColors",
+            "position": 1
+           }
+          }
+         }
+        }
+       ]
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "daily(event_date)",
+           "expression": "DATE_TRUNC(\"DAY\", `event_date`)"
+          },
+          {
+           "name": "measure(Containment)",
+           "expression": "MEASURE(`Containment`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 5,
+      "width": 8,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "b_intent",
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "measure(Containment)",
+         "scale": {
+          "type": "quantitative"
+         },
+         "displayName": "Containment",
+         "format": {
+          "type": "number-percent",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        },
+        "y": {
+         "fieldName": "primary_intent",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "primary_intent"
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Containment by intent"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "primary_intent",
+           "expression": "`primary_intent`"
+          },
+          {
+           "name": "measure(Containment)",
+           "expression": "MEASURE(`Containment`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 8,
+      "y": 5,
+      "width": 4,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "b_leak",
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "measure(Owed to customers)",
+         "scale": {
+          "type": "quantitative"
+         },
+         "displayName": "Owed (€, sample)",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "EUR",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 2
+          }
+         }
+        },
+        "y": {
+         "fieldName": "region",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "region"
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Revenue assurance · owed to customers by region (legacy rating code)",
+        "showDescription": true,
+        "description": "Calls rated NFX_LEGACY_OOB on unlimited plans — the Billing agent refunds them one by one; this view sizes the fix."
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_leak",
+         "fields": [
+          {
+           "name": "region",
+           "expression": "`region`"
+          },
+          {
+           "name": "measure(Owed to customers)",
+           "expression": "MEASURE(`Owed to customers`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 11,
+      "width": 6,
+      "height": 5
+     }
+    },
+    {
+     "widget": {
+      "name": "b_ki",
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "measure(Routers affected)",
+         "scale": {
+          "type": "quantitative"
+         },
+         "displayName": "Routers"
+        },
+        "y": {
+         "fieldName": "region",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "region"
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "KI-2026-117 · routers with WiFi down after firmware 3.4.2"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_ki",
+         "fields": [
+          {
+           "name": "region",
+           "expression": "`region`"
+          },
+          {
+           "name": "measure(Routers affected)",
+           "expression": "MEASURE(`Routers affected`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 6,
+      "y": 11,
+      "width": 6,
+      "height": 5
+     }
+    },
+    {
+     "widget": {
+      "name": "b_base_cost",
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "measure(Care cost)",
+         "scale": {
+          "type": "quantitative"
+         },
+         "displayName": "Cost (€, 12 m)",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "EUR",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 2
+          }
+         }
+        },
+        "y": {
+         "fieldName": "reason",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "reason"
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Human baseline · annual care cost by contact reason"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_baseline",
+         "fields": [
+          {
+           "name": "reason",
+           "expression": "`reason`"
+          },
+          {
+           "name": "measure(Care cost)",
+           "expression": "MEASURE(`Care cost`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 16,
+      "width": 6,
+      "height": 5
+     }
+    },
+    {
+     "widget": {
+      "name": "b_base_fcr",
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "measure(FCR)",
+         "scale": {
+          "type": "quantitative"
+         },
+         "displayName": "FCR",
+         "format": {
+          "type": "number-percent",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        },
+        "y": {
+         "fieldName": "reason",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "reason"
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Human baseline · first-contact resolution by reason"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_baseline",
+         "fields": [
+          {
+           "name": "reason",
+           "expression": "`reason`"
+          },
+          {
+           "name": "measure(FCR)",
+           "expression": "MEASURE(`FCR`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 6,
+      "y": 16,
+      "width": 6,
+      "height": 5
+     }
+    },
+    {
+     "widget": {
+      "name": "b_live",
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "conversation_id",
+          "displayName": "Conversation"
+         },
+         {
+          "fieldName": "started_at",
+          "displayName": "Started"
+         },
+         {
+          "fieldName": "primary_intent",
+          "displayName": "Intent"
+         },
+         {
+          "fieldName": "resolution",
+          "displayName": "Outcome"
+         },
+         {
+          "fieldName": "turns",
+          "displayName": "Turns"
+         },
+         {
+          "fieldName": "ai_cost_eur",
+          "displayName": "AI cost €"
+         },
+         {
+          "fieldName": "refunded_eur",
+          "displayName": "Refund €"
+         },
+         {
+          "fieldName": "truck_roll_avoided",
+          "displayName": "Truck roll avoided"
+         },
+         {
+          "fieldName": "guardrail_triggers",
+          "displayName": "Guardrails"
+         }
+        ]
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Live conversations (written by the agents to Lakebase, synced back to Unity Catalog)"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_live",
+         "fields": [
+          {
+           "name": "conversation_id",
+           "expression": "`conversation_id`"
+          },
+          {
+           "name": "started_at",
+           "expression": "`started_at`"
+          },
+          {
+           "name": "primary_intent",
+           "expression": "`primary_intent`"
+          },
+          {
+           "name": "resolution",
+           "expression": "`resolution`"
+          },
+          {
+           "name": "turns",
+           "expression": "`turns`"
+          },
+          {
+           "name": "ai_cost_eur",
+           "expression": "`ai_cost_eur`"
+          },
+          {
+           "name": "refunded_eur",
+           "expression": "`refunded_eur`"
+          },
+          {
+           "name": "truck_roll_avoided",
+           "expression": "`truck_roll_avoided`"
+          },
+          {
+           "name": "guardrail_triggers",
+           "expression": "`guardrail_triggers`"
+          }
+         ],
+         "disaggregated": true
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 21,
+      "width": 12,
+      "height": 5
+     }
+    },
+    {
+     "widget": {
+      "name": "b_churn",
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "risk_band",
+          "displayName": "Churn risk band"
+         },
+         {
+          "fieldName": "customers",
+          "displayName": "Customers"
+         },
+         {
+          "fieldName": "avg_risk",
+          "displayName": "Avg. predicted risk"
+         },
+         {
+          "fieldName": "overcharged_customers",
+          "displayName": "Of which over-charged (rating code)"
+         },
+         {
+          "fieldName": "model_version",
+          "displayName": "Model version"
+         }
+        ]
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Churn propensity · scored daily by the UC champion model (viewo_care.ai.churn_propensity)"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_churn",
+         "fields": [
+          {
+           "name": "risk_band",
+           "expression": "`risk_band`"
+          },
+          {
+           "name": "customers",
+           "expression": "`customers`"
+          },
+          {
+           "name": "avg_risk",
+           "expression": "`avg_risk`"
+          },
+          {
+           "name": "overcharged_customers",
+           "expression": "`overcharged_customers`"
+          },
+          {
+           "name": "model_version",
+           "expression": "`model_version`"
+          }
+         ],
+         "disaggregated": true
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 26,
+      "width": 6,
+      "height": 5
+     }
+    }
+   ]
+  },
+  {
+   "name": "technical",
+   "displayName": "AI operations",
+   "pageType": "PAGE_TYPE_CANVAS",
+   "layoutVersion": "GRID_V1",
+   "layout": [
+    {
+     "widget": {
+      "name": "t_title",
+      "multilineTextboxSpec": {
+       "lines": [
+        "## AI operations · quality, reliability, latency\n",
+        "\n",
+        "Every step is traced in MLflow (Delta tables in Unity Catalog); production traces are evaluated daily by LLM judges + code scorers."
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "t_k1",
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(LLM calls)",
+         "displayName": "LLM calls",
+         "format": {
+          "type": "number",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "LLM calls"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_steps",
+         "fields": [
+          {
+           "name": "measure(LLM calls)",
+           "expression": "MEASURE(`LLM calls`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "t_k2",
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(Failure rate)",
+         "displayName": "Failure / retry rate",
+         "format": {
+          "type": "number-percent",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Failure / retry rate"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_steps",
+         "fields": [
+          {
+           "name": "measure(Failure rate)",
+           "expression": "MEASURE(`Failure rate`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 3,
+      "y": 2,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "t_k3",
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(Weighted p50 latency)",
+         "displayName": "Weighted p50 LLM latency",
+         "format": {
+          "type": "number-plain",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 0
+          },
+          "suffix": " ms"
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Weighted p50 LLM latency"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_steps",
+         "fields": [
+          {
+           "name": "measure(Weighted p50 latency)",
+           "expression": "MEASURE(`Weighted p50 latency`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 6,
+      "y": 2,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "t_k4",
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(Multi-intent share)",
+         "displayName": "Multi-intent conversations",
+         "format": {
+          "type": "number-percent",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Multi-intent conversations"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "measure(Multi-intent share)",
+           "expression": "MEASURE(`Multi-intent share`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 9,
+      "y": 2,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "t_err",
+      "spec": {
+       "version": 3,
+       "widgetType": "line",
+       "encodings": {
+        "x": {
+         "fieldName": "daily(event_date)",
+         "scale": {
+          "type": "temporal"
+         },
+         "displayName": "Day"
+        },
+        "y": {
+         "scale": {
+          "type": "quantitative"
+         },
+         "format": {
+          "type": "number-percent",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         },
+         "fieldName": "measure(Failure rate)",
+         "displayName": "Failure rate"
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Failure / retry rate per day (retry storm after a fallback misconfiguration)"
+       },
+       "annotations": [
+        {
+         "type": "vertical-line",
+         "encodings": {
+          "x": {
+           "dataValue": "2026-09-27T00:00:00.000",
+           "dataType": "DATETIME"
+          },
+          "label": {
+           "value": "orchestrator_compose v2"
+          },
+          "color": {
+           "value": {
+            "themeColorType": "visualizationColors",
+            "position": 1
+           }
+          }
+         }
+        },
+        {
+         "type": "vertical-line",
+         "encodings": {
+          "x": {
+           "dataValue": "2026-10-06T00:00:00.000",
+           "dataType": "DATETIME"
+          },
+          "label": {
+           "value": "billing_reasoning_llm fallback-misconfig"
+          },
+          "color": {
+           "value": {
+            "themeColorType": "visualizationColors",
+            "position": 3
+           }
+          }
+         }
+        },
+        {
+         "type": "vertical-line",
+         "encodings": {
+          "x": {
+           "dataValue": "2026-10-07T00:00:00.000",
+           "dataType": "DATETIME"
+          },
+          "label": {
+           "value": "billing_reasoning_llm rollback"
+          },
+          "color": {
+           "value": {
+            "themeColorType": "visualizationColors",
+            "position": 1
+           }
+          }
+         }
+        }
+       ]
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_steps",
+         "fields": [
+          {
+           "name": "daily(event_date)",
+           "expression": "DATE_TRUNC(\"DAY\", `event_date`)"
+          },
+          {
+           "name": "measure(Failure rate)",
+           "expression": "MEASURE(`Failure rate`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 5,
+      "width": 6,
+      "height": 5
+     }
+    },
+    {
+     "widget": {
+      "name": "t_mix",
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "measure(LLM calls)",
+         "scale": {
+          "type": "quantitative"
+         },
+         "displayName": "LLM calls"
+        },
+        "y": {
+         "fieldName": "agent_label",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "agent_label"
+        },
+        "color": {
+         "fieldName": "model",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "model"
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Models served per agent (Unity AI Gateway routing)"
+       },
+       "mark": {
+        "layout": "stack-100"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_steps",
+         "fields": [
+          {
+           "name": "agent_label",
+           "expression": "`agent_label`"
+          },
+          {
+           "name": "measure(LLM calls)",
+           "expression": "MEASURE(`LLM calls`)"
+          },
+          {
+           "name": "model",
+           "expression": "`model`"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 6,
+      "y": 5,
+      "width": 6,
+      "height": 5
+     }
+    },
+    {
+     "widget": {
+      "name": "t_eval",
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "scorer",
+          "displayName": "Scorer"
+         },
+         {
+          "fieldName": "pass_rate",
+          "displayName": "Pass rate"
+         },
+         {
+          "fieldName": "n_traces",
+          "displayName": "Traces"
+         },
+         {
+          "fieldName": "evaluated_at",
+          "displayName": "Evaluated at"
+         }
+        ]
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Latest evaluation of production traces (pass rate per scorer)"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_eval",
+         "fields": [
+          {
+           "name": "scorer",
+           "expression": "`scorer`"
+          },
+          {
+           "name": "pass_rate",
+           "expression": "`pass_rate`"
+          },
+          {
+           "name": "n_traces",
+           "expression": "`n_traces`"
+          },
+          {
+           "name": "evaluated_at",
+           "expression": "`evaluated_at`"
+          }
+         ],
+         "disaggregated": true
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 10,
+      "width": 6,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "t_bench",
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "use_case",
+          "displayName": "Use case"
+         },
+         {
+          "fieldName": "model",
+          "displayName": "Model"
+         },
+         {
+          "fieldName": "quality_score",
+          "displayName": "Quality"
+         },
+         {
+          "fieldName": "p50_latency_s",
+          "displayName": "p50 (s)"
+         },
+         {
+          "fieldName": "cost_eur_per_call",
+          "displayName": "€ / call"
+         }
+        ]
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Model benchmark (golden case, MLflow scorers)"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_bench",
+         "fields": [
+          {
+           "name": "use_case",
+           "expression": "`use_case`"
+          },
+          {
+           "name": "model",
+           "expression": "`model`"
+          },
+          {
+           "name": "quality_score",
+           "expression": "`quality_score`"
+          },
+          {
+           "name": "p50_latency_s",
+           "expression": "`p50_latency_s`"
+          },
+          {
+           "name": "cost_eur_per_call",
+           "expression": "`cost_eur_per_call`"
+          }
+         ],
+         "disaggregated": true
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 6,
+      "y": 10,
+      "width": 6,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "t_drift",
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "status",
+          "displayName": "Status"
+         },
+         {
+          "fieldName": "signal",
+          "displayName": "Signal"
+         },
+         {
+          "fieldName": "scope",
+          "displayName": "Scope"
+         },
+         {
+          "fieldName": "current",
+          "displayName": "Latest"
+         },
+         {
+          "fieldName": "baseline",
+          "displayName": "Baseline"
+         },
+         {
+          "fieldName": "delta",
+          "displayName": "Δ (pp or %)"
+         },
+         {
+          "fieldName": "mode",
+          "displayName": "Mode"
+         },
+         {
+          "fieldName": "action",
+          "displayName": "Action"
+         },
+         {
+          "fieldName": "action_run_id",
+          "displayName": "Run"
+         },
+         {
+          "fieldName": "checked_at",
+          "displayName": "Checked at"
+         }
+        ]
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "⚠ Quality drift alerts · judge scores, containment, cost per contained contact (ALERT retriggers the model benchmark)"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_drift",
+         "fields": [
+          {
+           "name": "status",
+           "expression": "`status`"
+          },
+          {
+           "name": "signal",
+           "expression": "`signal`"
+          },
+          {
+           "name": "scope",
+           "expression": "`scope`"
+          },
+          {
+           "name": "current",
+           "expression": "`current`"
+          },
+          {
+           "name": "baseline",
+           "expression": "`baseline`"
+          },
+          {
+           "name": "delta",
+           "expression": "`delta`"
+          },
+          {
+           "name": "mode",
+           "expression": "`mode`"
+          },
+          {
+           "name": "action",
+           "expression": "`action`"
+          },
+          {
+           "name": "action_run_id",
+           "expression": "`action_run_id`"
+          },
+          {
+           "name": "checked_at",
+           "expression": "`checked_at`"
+          }
+         ],
+         "disaggregated": true
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 16,
+      "width": 6,
+      "height": 7
+     }
+    }
+   ]
+  },
+  {
+   "name": "cost",
+   "displayName": "AI cost",
+   "pageType": "PAGE_TYPE_CANVAS",
+   "layoutVersion": "GRID_V1",
+   "layout": [
+    {
+     "widget": {
+      "name": "c_title",
+      "multilineTextboxSpec": {
+       "lines": [
+        "## AI cost · showback by agent and model\n",
+        "\n",
+        "Cost attributed per agent / model from request tags and token usage; retry overspend isolated."
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "c_k1",
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(AI cost)",
+         "displayName": "AI cost",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "EUR",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 2
+          }
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "AI cost"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "measure(AI cost)",
+           "expression": "MEASURE(`AI cost`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "c_k2",
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(Retry overspend)",
+         "displayName": "Retry overspend",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "EUR",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 2
+          }
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Retry overspend"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_steps",
+         "fields": [
+          {
+           "name": "measure(Retry overspend)",
+           "expression": "MEASURE(`Retry overspend`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 4,
+      "y": 2,
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "c_k3",
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(Refunds to customers)",
+         "displayName": "Refunds paid to customers",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "EUR",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 2
+          }
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Refunds paid to customers"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "measure(Refunds to customers)",
+           "expression": "MEASURE(`Refunds to customers`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 8,
+      "y": 2,
+      "width": 4,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "c_daily",
+      "spec": {
+       "version": 3,
+       "widgetType": "line",
+       "encodings": {
+        "x": {
+         "fieldName": "daily(event_date)",
+         "scale": {
+          "type": "temporal"
+         },
+         "displayName": "Day"
+        },
+        "y": {
+         "scale": {
+          "type": "quantitative"
+         },
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "EUR",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 2
+          }
+         },
+         "fieldName": "measure(Step cost)",
+         "displayName": "Cost €"
+        },
+        "color": {
+         "fieldName": "agent_label",
+         "scale": {
+          "type": "categorical",
+          "mappings": [
+           {
+            "value": "Orchestrator",
+            "color": "#3987e5"
+           },
+           {
+            "value": "Billing Agent",
+            "color": "#d95926"
+           },
+           {
+            "value": "Tech Support Agent",
+            "color": "#199e70"
+           }
+          ]
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "AI cost per day and agent"
+       },
+       "annotations": [
+        {
+         "type": "vertical-line",
+         "encodings": {
+          "x": {
+           "dataValue": "2026-09-27T00:00:00.000",
+           "dataType": "DATETIME"
+          },
+          "label": {
+           "value": "orchestrator_compose v2"
+          },
+          "color": {
+           "value": {
+            "themeColorType": "visualizationColors",
+            "position": 1
+           }
+          }
+         }
+        },
+        {
+         "type": "vertical-line",
+         "encodings": {
+          "x": {
+           "dataValue": "2026-10-06T00:00:00.000",
+           "dataType": "DATETIME"
+          },
+          "label": {
+           "value": "billing_reasoning_llm fallback-misconfig"
+          },
+          "color": {
+           "value": {
+            "themeColorType": "visualizationColors",
+            "position": 3
+           }
+          }
+         }
+        },
+        {
+         "type": "vertical-line",
+         "encodings": {
+          "x": {
+           "dataValue": "2026-10-07T00:00:00.000",
+           "dataType": "DATETIME"
+          },
+          "label": {
+           "value": "billing_reasoning_llm rollback"
+          },
+          "color": {
+           "value": {
+            "themeColorType": "visualizationColors",
+            "position": 1
+           }
+          }
+         }
+        }
+       ]
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_steps",
+         "fields": [
+          {
+           "name": "daily(event_date)",
+           "expression": "DATE_TRUNC(\"DAY\", `event_date`)"
+          },
+          {
+           "name": "measure(Step cost)",
+           "expression": "MEASURE(`Step cost`)"
+          },
+          {
+           "name": "agent_label",
+           "expression": "`agent_label`"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 5,
+      "width": 8,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "c_agent",
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "measure(Step cost)",
+         "scale": {
+          "type": "quantitative"
+         },
+         "displayName": "Cost €",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "EUR",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 2
+          }
+         }
+        },
+        "y": {
+         "fieldName": "agent_label",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "agent_label"
+        },
+        "color": {
+         "fieldName": "agent_label",
+         "scale": {
+          "type": "categorical",
+          "mappings": [
+           {
+            "value": "Orchestrator",
+            "color": "#3987e5"
+           },
+           {
+            "value": "Billing Agent",
+            "color": "#d95926"
+           },
+           {
+            "value": "Tech Support Agent",
+            "color": "#199e70"
+           }
+          ]
+         }
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Cost by agent"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_steps",
+         "fields": [
+          {
+           "name": "agent_label",
+           "expression": "`agent_label`"
+          },
+          {
+           "name": "measure(Step cost)",
+           "expression": "MEASURE(`Step cost`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 8,
+      "y": 5,
+      "width": 4,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "c_model",
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "measure(Step cost)",
+         "scale": {
+          "type": "quantitative"
+         },
+         "displayName": "Cost €",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "EUR",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 2
+          }
+         }
+        },
+        "y": {
+         "fieldName": "model",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "model"
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Cost by model"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_steps",
+         "fields": [
+          {
+           "name": "model",
+           "expression": "`model`"
+          },
+          {
+           "name": "measure(Step cost)",
+           "expression": "MEASURE(`Step cost`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 11,
+      "width": 6,
+      "height": 5
+     }
+    },
+    {
+     "widget": {
+      "name": "c_channel",
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "measure(AI cost per interaction)",
+         "scale": {
+          "type": "quantitative"
+         },
+         "displayName": "€ / interaction",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "EUR",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 4
+          }
+         }
+        },
+        "y": {
+         "fieldName": "channel",
+         "scale": {
+          "type": "categorical"
+         },
+         "displayName": "channel"
+        }
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "AI cost per interaction by channel"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "channel",
+           "expression": "`channel`"
+          },
+          {
+           "name": "measure(AI cost per interaction)",
+           "expression": "MEASURE(`AI cost per interaction`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 6,
+      "y": 11,
+      "width": 6,
+      "height": 5
+     }
+    }
+   ]
+  },
+  {
+   "name": "filters",
+   "displayName": "Filters",
+   "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+   "layout": [
+    {
+     "widget": {
+      "name": "f_date",
+      "queries": [
+       {
+        "name": "f_date_kpis",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "event_date",
+           "expression": "`event_date`"
+          }
+         ],
+         "disaggregated": false
+        }
+       },
+       {
+        "name": "f_date_steps",
+        "query": {
+         "datasetName": "ds_steps",
+         "fields": [
+          {
+           "name": "event_date",
+           "expression": "`event_date`"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "filter-date-range-picker",
+       "encodings": {
+        "fields": [
+         {
+          "fieldName": "event_date",
+          "queryName": "f_date_kpis"
+         },
+         {
+          "fieldName": "event_date",
+          "queryName": "f_date_steps"
+         }
+        ]
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Period"
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 2,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "f_channel",
+      "queries": [
+       {
+        "name": "f_ch_kpis",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "channel",
+           "expression": "`channel`"
+          }
+         ],
+         "disaggregated": false
+        }
+       },
+       {
+        "name": "f_ch_base",
+        "query": {
+         "datasetName": "ds_baseline",
+         "fields": [
+          {
+           "name": "channel",
+           "expression": "`channel`"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "filter-multi-select",
+       "encodings": {
+        "fields": [
+         {
+          "fieldName": "channel",
+          "queryName": "f_ch_kpis"
+         },
+         {
+          "fieldName": "channel",
+          "queryName": "f_ch_base"
+         }
+        ]
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Channel"
+       }
+      }
+     },
+     "position": {
+      "x": 2,
+      "y": 0,
+      "width": 2,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "f_source",
+      "queries": [
+       {
+        "name": "f_src_kpis",
+        "query": {
+         "datasetName": "ds_kpis",
+         "fields": [
+          {
+           "name": "source",
+           "expression": "`source`"
+          }
+         ],
+         "disaggregated": false
+        }
+       },
+       {
+        "name": "f_src_steps",
+        "query": {
+         "datasetName": "ds_steps",
+         "fields": [
+          {
+           "name": "source",
+           "expression": "`source`"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "filter-multi-select",
+       "encodings": {
+        "fields": [
+         {
+          "fieldName": "source",
+          "queryName": "f_src_kpis"
+         },
+         {
+          "fieldName": "source",
+          "queryName": "f_src_steps"
+         }
+        ]
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Pilot / live"
+       }
+      }
+     },
+     "position": {
+      "x": 4,
+      "y": 0,
+      "width": 2,
+      "height": 2
+     }
+    }
+   ]
+  }
+ ],
+ "uiSettings": {
+  "theme": {
+   "canvasBackgroundColor": {
+    "light": "#F5F4FB",
+    "dark": "#0E0B26"
+   },
+   "widgetBackgroundColor": {
+    "light": "#FFFFFF",
+    "dark": "#15123A"
+   },
+   "widgetBorderColor": {
+    "light": "#FFFFFF",
+    "dark": "#15123A"
+   },
+   "fontColor": {
+    "light": "#14142B",
+    "dark": "#ECEBFF"
+   },
+   "selectionColor": {
+    "light": "#5B2EFF",
+    "dark": "#00C2A8"
+   },
+   "visualizationColors": [
+    "#5B2EFF",
+    "#00A88F",
+    "#E66C64",
+    "#3987E5",
+    "#C98500",
+    "#9085E9",
+    "#199E70",
+    "#D95926"
+   ],
+   "widgetHeaderAlignment": "LEFT",
+   "fontFamily": "Inter",
+   "widgetCornerRadius": 12
+  }
+ }
+}

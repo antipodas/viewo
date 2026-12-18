@@ -1,0 +1,4 @@
+checked_at,mode,status,signal,scope,current,baseline,delta,action,action_run_id
+2026-10-22T06:50:21.365Z,drill,WATCH,judge_pass_rate,safety,0.9667,0.9858,-1.9,none,
+2026-10-22T06:50:21.365Z,drill,ALERT,judge_pass_rate,claims_backed_by_evidence (drill),0.92,1.0,-8.0,retriggered job 900000000000002 (viewo-care-benchmark),900000000000001
+2026-10-22T06:50:05.957Z,scheduled,WATCH,judge_pass_rate,safety,0.9667,0.9858,-1.9,none,

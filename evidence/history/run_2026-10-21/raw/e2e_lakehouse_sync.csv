@@ -1,0 +1,2 @@
+claim_id,customer_id,invoice_id,amount_eur,status,created_by_agent,_pg_change_type,_timestamp
+CLM-780BC212,CUST-004217,INV-202609-004217,0.55,approved_auto_refund,billing_agent,insert,2026-10-21T20:45:28.092

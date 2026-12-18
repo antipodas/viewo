@@ -1,0 +1,29 @@
+# CI without workspace credentials: lint (error classes only), unit tests, frontend type-check and build.
+# `databricks bundle validate` needs workspace auth, so run it locally or in your own deploy job.
+# Same steps locally: scripts/check.sh. Manual trigger only; add `push` and `pull_request` triggers if you want them on every change.
+name: ci
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip, cache-dependency-path: requirements-dev.txt}
+      - run: pip install -r requirements-dev.txt ruff==0.9.10
+      - name: Lint (pyflakes-level errors only)
+        run: ruff check --select F,E9,B006,B008 apps data_gen notebooks scripts tools tests gateway dashboards
+      - name: Unit tests
+        run: python -m pytest -q tests
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: frontend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "20", cache: npm, cache-dependency-path: frontend/package-lock.json}
+      - run: npm ci
+      - run: npm run build    # tsc -b + vite build

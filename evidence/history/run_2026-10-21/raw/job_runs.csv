@@ -1,0 +1,8 @@
+job,run_id,lifecycle,result,started_utc,seconds,tasks,url
+viewo-care-daily,9000000000000002,TERMINATED,SUCCESS,2026-10-21 20:50,194,evaluate_agents=SUCCESS · ingest_lakehouse=DISABLED · refresh_serving=DISABLED,https://<your-workspace-host>/?o=9000000000000003#job/80000000000001/run/9000000000000002
+viewo-care-daily,9000000000000004,TERMINATED,SUCCESS,2026-10-21 19:20,311,evaluate_agents=FAILED · evaluate_agents=SUCCESS · ingest_lakehouse=DISABLED · refresh_serving=DISABLED,https://<your-workspace-host>/?o=9000000000000003#job/80000000000001/run/9000000000000004
+viewo-care-daily,900000000000003,TERMINATED,SUCCESS,2026-10-21 19:13,81,evaluate_agents=DISABLED · ingest_lakehouse=DISABLED · refresh_serving=SUCCESS,https://<your-workspace-host>/?o=9000000000000003#job/80000000000001/run/900000000000003
+viewo-care-daily,900000000000004,TERMINATED,SUCCESS,2026-10-21 18:53,148,evaluate_agents=SUCCESS · ingest_lakehouse=DISABLED · refresh_serving=DISABLED,https://<your-workspace-host>/?o=9000000000000003#job/80000000000001/run/900000000000004
+viewo-care-daily,900000000000005,INTERNAL_ERROR,FAILED,2026-10-21 18:39,291,evaluate_agents=FAILED · evaluate_agents=FAILED · ingest_lakehouse=SUCCESS · refresh_serving=SUCCESS,https://<your-workspace-host>/?o=9000000000000003#job/80000000000001/run/900000000000005
+viewo-care-benchmark,900000000000006,TERMINATED,SUCCESS,2026-10-21 18:39,418,benchmark_models=SUCCESS,https://<your-workspace-host>/?o=9000000000000003#job/900000000000002/run/900000000000006
+viewo-care-benchmark,9000000000000005,INTERNAL_ERROR,FAILED,2026-10-21 18:11,235,benchmark_models=FAILED · benchmark_models=FAILED,https://<your-workspace-host>/?o=9000000000000003#job/900000000000002/run/9000000000000005

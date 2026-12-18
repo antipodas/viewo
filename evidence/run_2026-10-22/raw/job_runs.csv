@@ -1,0 +1,12 @@
+job,run_id,lifecycle,result,started_utc,seconds,tasks
+viewo-care-daily,80000000000007,TERMINATED,SUCCESS,2026-10-22 07:19,414,evaluate_agents=SUCCESS · churn_model=DISABLED · quality_drift=DISABLED · ingest_lakehouse=DISABLED · refresh_serving=DISABLED
+viewo-care-daily,900000000000030,TERMINATED,SUCCESS,2026-10-22 06:51,860,evaluate_agents=SUCCESS · churn_model=SUCCESS · quality_drift=SUCCESS · ingest_lakehouse=SUCCESS · refresh_serving=SUCCESS
+viewo-care-daily,9000000000000002,TERMINATED,SUCCESS,2026-10-21 20:50,194,evaluate_agents=SUCCESS · ingest_lakehouse=DISABLED · refresh_serving=DISABLED
+viewo-care-daily,9000000000000004,TERMINATED,SUCCESS,2026-10-21 19:20,311,evaluate_agents=FAILED · evaluate_agents=SUCCESS · ingest_lakehouse=DISABLED · refresh_serving=DISABLED
+viewo-care-daily,900000000000003,TERMINATED,SUCCESS,2026-10-21 19:13,81,evaluate_agents=DISABLED · ingest_lakehouse=DISABLED · refresh_serving=SUCCESS
+viewo-care-daily,900000000000004,TERMINATED,SUCCESS,2026-10-21 18:53,148,evaluate_agents=SUCCESS · ingest_lakehouse=DISABLED · refresh_serving=DISABLED
+viewo-care-daily,900000000000005,INTERNAL_ERROR,FAILED,2026-10-21 18:39,291,evaluate_agents=FAILED · evaluate_agents=FAILED · ingest_lakehouse=SUCCESS · refresh_serving=SUCCESS
+viewo-care-benchmark,900000000000001,TERMINATED,SUCCESS,2026-10-22 06:50,1435,benchmark_models=SUCCESS
+viewo-care-benchmark,900000000000006,TERMINATED,SUCCESS,2026-10-21 18:39,418,benchmark_models=SUCCESS
+viewo-care-benchmark,9000000000000005,INTERNAL_ERROR,FAILED,2026-10-21 18:11,235,benchmark_models=FAILED · benchmark_models=FAILED
+viewo-demo-prepare,900000000000031,TERMINATED,SUCCESS,2026-10-22 07:06,241,prepare_network_data=SUCCESS · refresh_serving=SUCCESS

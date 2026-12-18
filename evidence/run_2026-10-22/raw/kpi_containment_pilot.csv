@@ -1,0 +1,5 @@
+primary_intent,interactions,containment_pct,ai_eur_per_contact,truck_rolls_avoided
+billing_query,9384,65.1,0.097,198
+wifi_issue,5747,64.6,0.032,517
+billing_dispute,2254,64.2,0.093,0
+fibre_outage,1469,63.4,0.032,0

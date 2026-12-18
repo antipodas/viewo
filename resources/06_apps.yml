@@ -1,0 +1,63 @@
+# Two Databricks Apps. Every permission they need is declared as an app resource (least privilege, reviewed in git):
+#   viewo-bss-oss-mcp  → MCP server over Lakebase (reads serving.* synced tables, owns bss_ops.* operational tables)
+#   viewo-care-agent   → FastAPI + React: LangGraph orchestrator + specialist agents, voice, Genie, observability
+resources:
+  apps:
+    bss_oss_mcp:
+      name: viewo-bss-oss-mcp
+      description: "Viewo BSS·CRM·OSS tools over MCP (Streamable HTTP), backed by Lakebase"
+      source_code_path: ../apps/bss_oss_mcp
+      config:
+        command: ["python", "server.py"]
+        env:
+          - {name: LAKEBASE_ENDPOINT, value: "projects/${var.lakebase_project}/branches/production/endpoints/primary"}
+          - {name: CLAIM_AUTO_APPROVAL_LIMIT_EUR, value: "50"}
+          - {name: MCP_WORKERS, value: "4"}
+          - {name: VIEWO_DEMO_CONTROLS, value: "on"}      # enables the supervisor tool ops_reset_demo (demo workspace only)
+      resources:
+        - name: postgres
+          postgres:
+            branch: projects/${var.lakebase_project}/branches/production
+            database: projects/${var.lakebase_project}/branches/production/databases/databricks-postgres
+            permission: CAN_CONNECT_AND_CREATE
+
+    care_agent:
+      name: viewo-care-agent
+      description: "Viewo Telecom · Agentic Care (AI Runtime + AI Factory + Governance & Observability)"
+      source_code_path: ../apps/care_agent
+      config:
+        command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-keep-alive", "75"]
+        env:
+          - {name: VIEWO_CATALOG, value: "${var.catalog}"}
+          - {name: DATABRICKS_WAREHOUSE_ID, value_from: sql-warehouse}
+          - {name: MLFLOW_TRACING_SQL_WAREHOUSE_ID, value_from: sql-warehouse}
+          - {name: MLFLOW_EXPERIMENT_ID, value: "${var.experiment_id}"}
+          - {name: MLFLOW_DISABLE_AGENT_HINT, value: "1"}
+          - {name: AZURE_SPEECH_KEY, value_from: azure-speech-key}
+          - {name: AZURE_SPEECH_REGION, value: westeurope}
+          - {name: VIEWO_MCP_URL, value: "${var.mcp_app_url}/mcp"}   # ${resources.apps.*.url} resolved without scheme (tested 2026-10-21)
+          - {name: VIEWO_GENIE_SPACE_ID, value: "${resources.genie_spaces.care_revenue_assurance.id}"}
+          - {name: LAKEBASE_ENDPOINT, value: "projects/${var.lakebase_project}/branches/production/endpoints/primary"}
+          - {name: VIEWO_BILLING_THINKING, value: "off"}
+          - {name: VIEWO_PREPARE_JOB_ID, value_from: demo-prepare-job}
+          - {name: VIEWO_DEMO_ADMINS, value: "${workspace.current_user.userName}"}   # presenters allowed to reset / load demo data
+      resources:
+        - name: sql-warehouse
+          sql_warehouse: {id: "${var.warehouse_id}", permission: CAN_USE}
+        - name: azure-speech-key
+          secret: {scope: viewo-care, key: azure-speech-key, permission: READ}
+        - name: postgres
+          postgres:
+            branch: projects/${var.lakebase_project}/branches/production
+            database: projects/${var.lakebase_project}/branches/production/databases/databricks-postgres
+            permission: CAN_CONNECT_AND_CREATE
+        - name: mcp-server
+          app: {name: "${resources.apps.bss_oss_mcp.name}", permission: CAN_USE}
+        - name: experiment
+          experiment: {experiment_id: "${var.experiment_id}", permission: CAN_EDIT}
+        - name: genie
+          genie_space: {name: care-revenue-assurance, space_id: "${resources.genie_spaces.care_revenue_assurance.id}", permission: CAN_RUN}
+        - name: bill-pages
+          uc_securable: {securable_type: VOLUME, securable_full_name: "${var.catalog}.raw.artifacts", permission: READ_VOLUME}
+        - name: demo-prepare-job                        # Demo control tab: start (and only start/cancel) the re-anchoring job
+          job: {id: "${resources.jobs.viewo_demo_prepare.id}", permission: CAN_MANAGE_RUN}

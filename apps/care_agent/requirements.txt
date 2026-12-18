@@ -1,0 +1,12 @@
+# Pinned to the versions verified end to end on the deployed app (tools/remote_test.py); bump deliberately, then re-run it.
+databricks-sdk==0.154.0
+mlflow[databricks]==3.17.1
+databricks-mcp==0.9.2
+mcp==1.30.0
+langgraph==1.2.14
+openai==3.29.0
+fastapi==0.143.0
+uvicorn==0.54.0
+httpx==0.28.1
+psycopg[binary,pool]==3.3.6
+psycopg-pool==3.3.3

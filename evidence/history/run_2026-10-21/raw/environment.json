@@ -1,0 +1,88 @@
+{
+  "collected_at": "2026-10-21 22:44:42 CEST",
+  "workspace": "https://<your-workspace-host>",
+  "user": "you@example.com",
+  "git_commit": "<commit>",
+  "apps": {
+    "viewo-care-agent": {
+      "url": "https://<your-app-url>",
+      "compute": "ACTIVE",
+      "deployment": "01f1cd9022861e29ad01bb81ffcfaf6c",
+      "deployed_at": "2026-10-21T20:43:56Z",
+      "service_principal": "00000000-0000-4000-8000-000000000008"
+    },
+    "viewo-bss-oss-mcp": {
+      "url": "https://<your-app-url>",
+      "compute": "ACTIVE",
+      "deployment": "01f1cd83d6b01ae6b53748a968eac6cc",
+      "deployed_at": "2026-10-21T19:15:55Z",
+      "service_principal": "00000000-0000-4000-8000-000000000013"
+    }
+  },
+  "bundle_resources": {
+    "alerts": {
+      "cost_anomaly": "9000000000000006",
+      "retry_rate": "9000000000000007"
+    },
+    "apps": {
+      "bss_oss_mcp": "viewo-bss-oss-mcp",
+      "care_agent": "viewo-care-agent"
+    },
+    "catalogs": {
+      "viewo_care": "viewo_care"
+    },
+    "dashboards": {
+      "agentic_care_outcomes": "01f1cd79e1ad154ab2d3ad7cfb07cf62"
+    },
+    "genie_spaces": {
+      "care_revenue_assurance": "01f1cd7b7b1a1c4a9edb4b8a5fbb8ffa"
+    },
+    "jobs": {
+      "viewo_care_benchmark": "900000000000002",
+      "viewo_care_daily": "80000000000001",
+      "viewo_demo_prepare": "900000000000011"
+    },
+    "model_services": {
+      "agent_planner_llm": "viewo_care.ai.agent_planner_llm",
+      "billing_reasoning_llm": "viewo_care.ai.billing_reasoning_llm",
+      "intent_llm": "viewo_care.ai.intent_llm",
+      "orchestrator_llm": "viewo_care.ai.orchestrator_llm",
+      "wifi_support_llm": "viewo_care.ai.wifi_support_llm"
+    },
+    "pipelines": {
+      "viewo_care_lakehouse": "00000000-0000-4000-8000-000000000009"
+    },
+    "postgres_catalogs": {
+      "viewo_care_lakebase": "catalogs/viewo_care_lakebase"
+    },
+    "postgres_projects": {
+      "viewo_care_pg": "projects/viewo-care"
+    },
+    "postgres_synced_tables": {
+      "billing_cdrs": "synced_tables/viewo_care_lakebase.serving.billing_cdrs",
+      "billing_invoices": "synced_tables/viewo_care_lakebase.serving.billing_invoices",
+      "customer_360": "synced_tables/viewo_care_lakebase.serving.customer_360",
+      "router_status": "synced_tables/viewo_care_lakebase.serving.router_status"
+    },
+    "schemas": {
+      "ai": "viewo_care.ai",
+      "bronze": "viewo_care.bronze",
+      "gold": "viewo_care.gold",
+      "governance": "viewo_care.governance",
+      "observability": "viewo_care.observability",
+      "ops": "viewo_care.ops",
+      "raw": "viewo_care.raw",
+      "silver": "viewo_care.silver"
+    },
+    "vector_search_endpoints": {
+      "viewo_care_search": "viewo-care-search"
+    },
+    "vector_search_indexes": {
+      "kb_chunks_index": "viewo_care.ai.kb_chunks_index"
+    },
+    "volumes": {
+      "artifacts": "viewo_care.raw.artifacts",
+      "landing": "viewo_care.raw.landing"
+    }
+  }
+}

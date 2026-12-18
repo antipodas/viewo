@@ -1,0 +1,19 @@
+# Lakeflow Spark Declarative Pipeline: landing → bronze → silver → gold (serverless, triggered).
+resources:
+  pipelines:
+    viewo_care_lakehouse:
+      name: viewo-care-lakehouse
+      catalog: ${resources.catalogs.viewo_care.name}
+      schema: ${resources.schemas.silver.name}
+      serverless: true
+      continuous: false
+      channel: CURRENT
+      photon: true
+      configuration:
+        catalog: ${var.catalog}
+      root_path: ../pipelines
+      libraries:
+        - glob:
+            include: ../pipelines/transformations/**
+      tags:
+        project: viewo-agentic-care

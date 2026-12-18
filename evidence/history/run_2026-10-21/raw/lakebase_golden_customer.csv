@@ -1,0 +1,2 @@
+customer_id,full_name,plan_name,unlimited_national_calls,national_id_hash,pin_hash,router_serial,router_model,line_count
+CUST-004217,Alex Byrne,Viewo Unlimited x4,true,e81ce2850c21…,83560e45ceef…,VSH6-004217,Viewo Smart Hub 6,5

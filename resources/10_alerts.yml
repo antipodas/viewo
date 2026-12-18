@@ -1,0 +1,50 @@
+# SQL alerts (v2) on the AI operations views.
+resources:
+  alerts:
+    retry_rate:
+      display_name: "[Viewo] LLM failure-retry rate above 5 percent today"
+      warehouse_id: ${var.warehouse_id}
+      parent_path: /Workspace/Users/you@example.com/viewo-care
+      query_text: |
+        SELECT coalesce(sum(failed_calls) / nullif(sum(calls), 0), 0) AS failure_rate
+        FROM viewo_care.observability.ai_steps_daily WHERE day = current_date()
+      evaluation:
+        source: {name: failure_rate}
+        comparison_operator: GREATER_THAN
+        threshold: {value: {double_value: 0.05}}
+      schedule:
+        quartz_cron_schedule: "0 0/30 * * * ?"
+        timezone_id: Europe/Dublin
+        pause_status: UNPAUSED
+    cost_anomaly:
+      display_name: "[Viewo] Daily AI cost above 1.5x the 14-day average"
+      warehouse_id: ${var.warehouse_id}
+      parent_path: /Workspace/Users/you@example.com/viewo-care
+      query_text: |
+        WITH d AS (SELECT day, sum(cost_eur) AS cost FROM viewo_care.observability.ai_steps_daily GROUP BY day)
+        SELECT coalesce(max(CASE WHEN day = (SELECT max(day) FROM d) THEN cost END) /
+               nullif(avg(CASE WHEN day < (SELECT max(day) FROM d) AND day >= (SELECT max(day) FROM d) - INTERVAL 14 DAYS THEN cost END), 0), 0) AS cost_ratio
+        FROM d
+      evaluation:
+        source: {name: cost_ratio}
+        comparison_operator: GREATER_THAN
+        threshold: {value: {double_value: 1.5}}
+      schedule:
+        quartz_cron_schedule: "0 0 7 * * ?"
+        timezone_id: Europe/Dublin
+        pause_status: UNPAUSED
+    quality_drift:
+      display_name: "[Viewo] Quality drift: a judge score, containment or cost per contained contact crossed its threshold"
+      warehouse_id: ${var.warehouse_id}
+      parent_path: /Workspace/Users/you@example.com/viewo-care
+      query_text: |
+        SELECT count(*) AS alerts FROM viewo_care.observability.quality_drift
+        WHERE status = 'ALERT' AND checked_at >= current_timestamp() - INTERVAL 1 DAY
+      evaluation:
+        source: {name: alerts}
+        comparison_operator: GREATER_THAN
+        threshold: {value: {double_value: 0}}
+      schedule:
+        quartz_cron_schedule: "0 0/30 * * * ?"
+        timezone_id: Europe/Dublin
+        pause_status: UNPAUSED

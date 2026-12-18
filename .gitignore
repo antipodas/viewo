@@ -1,0 +1,44 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+mlruns/
+
+# Databricks CLI and bundle state
+.databricks/
+
+# Node / React frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+apps/care_agent/static/
+
+# Local data and generated output
+out/
+evidence/_raw/
+evidence/_*
+*.db
+*.sqlite
+mlflow.db
+
+# Secrets and local settings (keep .env.example in git)
+.env
+.env.*
+!.env.example
+.databrickscfg
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+
+# Logs and media
+*.log
+*.m4a
+*.mp3
+*.wav

@@ -1,0 +1,66 @@
+# Lakebase (managed Postgres, autoscaling): the OPERATIONAL layer.
+#  - Synced tables (UC gold → Postgres): millisecond lookups for the MCP tools the agents call mid-conversation.
+#    SNAPSHOT mode, re-synced by the orchestration job right after each pipeline update. (TRIGGERED/incremental sync from a
+#    materialized view needs MV change data feed, Beta + PREVIEW channel → documented as the next step in docs/DECISIONS.md.)
+#  - App-owned schema `bss_ops` (created by the MCP app at startup): claims, tickets, remote actions, agent sessions.
+#  - Lakehouse Sync (CDF config, scripts/lakebase_setup.py) streams bss_ops changes back to UC → dashboard + Genie.
+resources:
+  postgres_projects:
+    viewo_care_pg:
+      project_id: ${var.lakebase_project}
+      display_name: "Viewo Care · operational serving + agent state"
+      pg_version: 17
+      default_endpoint_settings:
+        autoscaling_limit_min_cu: 0.5
+        autoscaling_limit_max_cu: 2
+  postgres_catalogs:
+    viewo_care_lakebase:
+      catalog_id: viewo_care_lakebase
+      branch: projects/${resources.postgres_projects.viewo_care_pg.project_id}/branches/production
+      postgres_database: databricks_postgres
+  postgres_synced_tables:
+    customer_360:
+      synced_table_id: ${resources.postgres_catalogs.viewo_care_lakebase.catalog_id}.serving.customer_360
+      source_table_full_name: ${var.catalog}.gold.customer_360
+      primary_key_columns: [customer_id]
+      scheduling_policy: SNAPSHOT
+      branch: projects/${resources.postgres_projects.viewo_care_pg.project_id}/branches/production
+      postgres_database: databricks_postgres
+      create_database_objects_if_missing: true
+      new_pipeline_spec: {storage_catalog: "${var.catalog}", storage_schema: ops}
+    billing_invoices:
+      synced_table_id: ${resources.postgres_catalogs.viewo_care_lakebase.catalog_id}.serving.billing_invoices
+      source_table_full_name: ${var.catalog}.gold.billing_invoices
+      primary_key_columns: [invoice_id]
+      scheduling_policy: SNAPSHOT
+      branch: projects/${resources.postgres_projects.viewo_care_pg.project_id}/branches/production
+      postgres_database: databricks_postgres
+      create_database_objects_if_missing: true
+      new_pipeline_spec: {storage_catalog: "${var.catalog}", storage_schema: ops}
+    billing_cdrs:
+      synced_table_id: ${resources.postgres_catalogs.viewo_care_lakebase.catalog_id}.serving.billing_cdrs
+      source_table_full_name: ${var.catalog}.gold.billing_cdrs
+      primary_key_columns: [cdr_id]
+      scheduling_policy: SNAPSHOT
+      branch: projects/${resources.postgres_projects.viewo_care_pg.project_id}/branches/production
+      postgres_database: databricks_postgres
+      create_database_objects_if_missing: true
+      new_pipeline_spec: {storage_catalog: "${var.catalog}", storage_schema: ops}
+    churn_scores:   # churn propensity scored daily by the UC champion model (notebooks/04_churn_model.py)
+      synced_table_id: ${resources.postgres_catalogs.viewo_care_lakebase.catalog_id}.serving.churn_scores
+      source_table_full_name: ${var.catalog}.ai.churn_scores
+      primary_key_columns: [customer_id]
+      scheduling_policy: SNAPSHOT
+      branch: projects/${resources.postgres_projects.viewo_care_pg.project_id}/branches/production
+      postgres_database: databricks_postgres
+      create_database_objects_if_missing: true
+      new_pipeline_spec: {storage_catalog: "${var.catalog}", storage_schema: ops}
+    router_status:
+      synced_table_id: ${resources.postgres_catalogs.viewo_care_lakebase.catalog_id}.serving.router_status
+      source_table_full_name: ${var.catalog}.gold.router_status
+      primary_key_columns: [router_serial]
+      scheduling_policy: SNAPSHOT
+      branch: projects/${resources.postgres_projects.viewo_care_pg.project_id}/branches/production
+      postgres_database: databricks_postgres
+      create_database_objects_if_missing: true
+      new_pipeline_spec: {storage_catalog: "${var.catalog}", storage_schema: ops}

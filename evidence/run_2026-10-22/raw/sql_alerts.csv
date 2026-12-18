@@ -1,0 +1,4 @@
+alert,state,last evaluated,query
+"[Viewo] Quality drift: a judge score, containment or cost per contained contact crossed its threshold",TRIGGERED,2026-10-22T07:00:28Z,SELECT count(*) AS alerts FROM viewo_care.observability.quality_drift WHERE status = 'ALERT' AND checked_at >= current_timestamp() - INTERVAL 1 DAY
+[Viewo] Daily AI cost above 1.5x the 14-day average,OK,2026-10-22T06:00:42Z,"WITH d AS (SELECT day, sum(cost_eur) AS cost FROM viewo_care.observability.ai_steps_daily GROUP BY day) SELECT coalesce(max(CASE WHEN day = (SELECT max(day) FROM d) THEN cost END) "
+[Viewo] LLM failure-retry rate above 5 percent today,OK,2026-10-22T07:00:35Z,"SELECT coalesce(sum(failed_calls) / nullif(sum(calls), 0), 0) AS failure_rate FROM viewo_care.observability.ai_steps_daily WHERE day = current_date()"

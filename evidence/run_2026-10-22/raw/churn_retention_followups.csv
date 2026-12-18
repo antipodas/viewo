@@ -1,0 +1,4 @@
+followup_id,customer_id,churn_risk,model_version,drivers,reason,conversation_id,_pg_change_type,_timestamp
+RET-16594E52,CUST-006428,0.5695,2,"[""cancellation_90d"", ""nps_last"", ""tenure_months""]","High churn risk (57%) after a service failure in this call (refund €2.79, engineer visit avoided: no)",conv-20261022-064733-2b2794,insert,2026-10-22T06:48:03.240
+RET-16594E52,CUST-006428,0.5695,2,"[""cancellation_90d"", ""nps_last"", ""tenure_months""]","High churn risk (57%) after a service failure in this call (refund €2.79, engineer visit avoided: no)",conv-20261022-064733-2b2794,delete,2026-10-22T07:11:41.827
+RET-CCB009EE,CUST-006428,0.5695,3,"[""cancellation_90d"", ""nps_last"", ""tenure_months""]","High churn risk (57%) after a service failure in this call (refund €2.79, engineer visit avoided: no)",conv-20261022-071715-4f2cf7,insert,2026-10-22T07:17:44.688

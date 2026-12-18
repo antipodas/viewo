@@ -1,0 +1,10 @@
+# Genie agent: natural-language analytics for the business (care, revenue assurance, AI ops & cost).
+# Also embedded in the app (Governance tab → "Ask Genie") through the Genie Conversation API.
+resources:
+  genie_spaces:
+    care_revenue_assurance:
+      title: "Viewo · Care & Revenue Assurance Genie"
+      description: "Ask in plain English about AI containment, cost to serve, refunds owed by the legacy rating code, router known issues and AI cost/quality."
+      warehouse_id: ${var.warehouse_id}
+      parent_path: /Workspace/Users/you@example.com/viewo-care
+      file_path: ../genie/care_revenue_assurance.json

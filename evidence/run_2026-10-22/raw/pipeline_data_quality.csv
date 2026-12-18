@@ -1,0 +1,13 @@
+flow,expectation,passed,failed
+viewo_care.silver.cdrs,positive_duration,127476,25
+viewo_care.gold.customer_360,has_plan,49975,0
+viewo_care.gold.customer_360,valid_phone,49975,0
+viewo_care.silver.care_contacts,valid_handle_time,19000,0
+viewo_care.silver.cdrs,non_negative_charge,127501,0
+viewo_care.silver.cdrs,known_customer,127501,0
+viewo_care.silver.invoices,total_matches_sections,59970,0
+viewo_care.silver.lines,valid_line,19201,0
+viewo_care.silver.products,positive_fee,11378,0
+viewo_care.silver.router_events,valid_ts,91538,0
+viewo_care.silver.router_events,valid_serial,91538,0
+viewo_care.silver.switch_requests,known_customer,931,0

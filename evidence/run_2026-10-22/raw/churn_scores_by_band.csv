@@ -1,0 +1,4 @@
+risk_band,model_version,customers,avg_risk,overcharged
+high,3,683,0.386,14
+medium,3,1668,0.1708,34
+low,3,7644,0.0463,129

@@ -1,0 +1,2 @@
+table_schema,table_name,column_name,mask_name
+silver,customers,email,viewo_care.governance.mask_contact

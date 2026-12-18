@@ -1,0 +1,66 @@
+# Unity Catalog foundation: one catalog, medallion schemas + AI/ops/observability, landing & artifact volumes.
+resources:
+  catalogs:
+    viewo_care:
+      name: ${var.catalog}
+      comment: "Viewo Telecom (fictional) · Agentic customer care — all data is synthetic"
+      properties:
+        data_classification: synthetic
+      grants:
+        - principal: ${resources.apps.care_agent.service_principal_client_id}
+          privileges: [USE_CATALOG]
+  schemas:
+    raw:
+      catalog_name: ${resources.catalogs.viewo_care.name}
+      name: raw
+      comment: "Landing zone (volumes) — files exactly as source systems deliver them"
+    bronze:
+      catalog_name: ${resources.catalogs.viewo_care.name}
+      name: bronze
+      comment: "Raw streaming tables (Auto Loader). Restricted: contains raw PII"
+    silver:
+      catalog_name: ${resources.catalogs.viewo_care.name}
+      name: silver
+      comment: "Cleaned, typed, de-duplicated, quality-checked"
+    gold:
+      catalog_name: ${resources.catalogs.viewo_care.name}
+      name: gold
+      grants:
+        - principal: ${resources.apps.care_agent.service_principal_client_id}
+          privileges: [USE_SCHEMA, SELECT]
+      comment: "Serving products (synced to Lakebase) + analytics products (dashboard, Genie)"
+    ai:
+      catalog_name: ${resources.catalogs.viewo_care.name}
+      name: ai
+      grants:
+        - principal: ${resources.apps.care_agent.service_principal_client_id}
+          privileges: [USE_SCHEMA, SELECT, EXECUTE]
+      comment: "AI Factory: model services, agent/tool registries, prompts, benchmark, policy functions, AI Search index"
+    ops:
+      catalog_name: ${resources.catalogs.viewo_care.name}
+      name: ops
+      comment: "Operational history synced back from Lakebase (claims, tickets, sessions) via Lakehouse Sync"
+    observability:
+      catalog_name: ${resources.catalogs.viewo_care.name}
+      name: observability
+      grants:
+        - principal: ${resources.apps.care_agent.service_principal_client_id}
+          privileges: [USE_SCHEMA, SELECT, MODIFY]   # MODIFY: the app writes its MLflow traces to the viewo_traces_* Delta tables
+      comment: "MLflow traces (OTEL tables), inference tables, AI KPIs (pilot + live)"
+    governance:
+      catalog_name: ${resources.catalogs.viewo_care.name}
+      name: governance
+      comment: "Masking functions and governance helpers"
+  volumes:
+    landing:
+      catalog_name: ${resources.catalogs.viewo_care.name}
+      schema_name: ${resources.schemas.raw.name}
+      name: landing
+      volume_type: MANAGED
+      comment: "Raw files from CRM, billing, mediation, OSS, contact centre and knowledge sources"
+    artifacts:
+      catalog_name: ${resources.catalogs.viewo_care.name}
+      schema_name: ${resources.schemas.raw.name}
+      name: artifacts
+      volume_type: MANAGED
+      comment: "Rendered page images from ai_parse_document (bill evidence + manual pages)"

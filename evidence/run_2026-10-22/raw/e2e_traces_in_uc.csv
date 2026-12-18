@@ -1,0 +1,7 @@
+trace_id,request_time,state,duration_ms,spans,customer_said,agent_replied
+7b3d63d72802c4523d70ea1712d4c3d5,2026-10-22T07:11:42.009Z,OK,4511.0,3,"Hi, my last bill is higher than the previous ones and I don't understand why. Oh, and my W","I'm sorry about the trouble, and I understand how frustrating it is to see a higher bill and lose your WiFi at the same time. I'd like to look into both for you"
+b7dda5107037be39acbe00b4a3dea172,2026-10-22T07:11:46.584Z,OK,6149.0,4,"Of course, my DNI is 7 1 2 3 4 2 1 7 C.","Thank you, Alex. I've found your account. To finish verifying your identity, could you please tell me your 4-digit security PIN?"
+8005c5d75cc0d02a229ac1fa7c7900bd,2026-10-22T07:11:52.783Z,OK,22920.0,20,"Sure, my PIN is 4 8 1 7.","Thanks for your patience, Alex. A software update overnight stopped your hub's WiFi from starting, but your internet line itself is working fine. I can restart"
+f3dabf6943fa7d00ff21a13dcdd4bcd1,2026-10-22T07:12:15.776Z,OK,5144.0,7,"Yes please, go ahead and reboot it.","Good news, Alex: the reboot is complete, your WiFi is back on, and your devices are reconnecting now. The support ticket has been closed as resolved.
+
+Now, abo"

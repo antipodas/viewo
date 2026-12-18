@@ -1,0 +1,4 @@
+scored_at,model_version,algorithm,holdout_auc,holdout_pr_auc,top_decile_lift,promoted,customers_scored,high_risk,medium_risk
+2026-10-22T06:40:31.049Z,1,logistic_regression,0.7743,0.3026,3.446,true,9995,3167,3508
+2026-10-22T06:42:05.493Z,2,logistic_regression,0.7739,0.2998,3.532,true,9995,683,1668
+2026-10-22T06:56:46.220Z,3,logistic_regression,0.7739,0.2998,3.532,true,9995,683,1668

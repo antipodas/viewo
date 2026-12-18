@@ -1,0 +1,65 @@
+# Lakeflow Jobs: the daily data journey end-to-end, and the on-demand model benchmark.
+resources:
+  jobs:
+    viewo_care_daily:
+      name: viewo-care-daily
+      description: "Ingest (Lakeflow pipeline) → churn model (train, gate, score) → refresh Lakebase serving + AI Search → evaluate yesterday's production traces → quality drift check"
+      schedule:
+        quartz_cron_expression: "0 0 5 * * ?"
+        timezone_id: Europe/Dublin
+        pause_status: PAUSED          # demo workspace: run on demand; unpause for production
+      max_concurrent_runs: 1
+      tags: {project: viewo-agentic-care}
+      parameters:   # pushed to every notebook task as widgets (notebooks map them to env vars)
+        - {name: DATABRICKS_WAREHOUSE_ID, default: "${var.warehouse_id}"}
+        - {name: MLFLOW_EXPERIMENT_ID, default: "${var.experiment_id}"}
+      tasks:
+        - task_key: ingest_lakehouse
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.viewo_care_lakehouse.id}
+        - task_key: churn_model
+          depends_on: [{task_key: ingest_lakehouse}]
+          notebook_task:
+            notebook_path: ../notebooks/04_churn_model.py
+        - task_key: refresh_serving
+          depends_on: [{task_key: churn_model}]
+          notebook_task:
+            notebook_path: ../notebooks/00_refresh_serving.py
+        - task_key: evaluate_agents
+          depends_on: [{task_key: refresh_serving}]
+          notebook_task:
+            notebook_path: ../notebooks/02_evaluate_agents.py
+            base_parameters: {EVAL_LABEL: daily}
+        - task_key: quality_drift
+          depends_on: [{task_key: evaluate_agents}]
+          notebook_task:
+            notebook_path: ../notebooks/05_quality_drift.py
+            base_parameters: {BENCHMARK_JOB_ID: "${resources.jobs.viewo_care_benchmark.id}"}
+    viewo_care_benchmark:
+      name: viewo-care-benchmark
+      description: "AI Factory: benchmark candidate models on the golden case → viewo_care.ai.model_benchmark"
+      tags: {project: viewo-agentic-care}
+      parameters:   # pushed to every notebook task as widgets (notebooks map them to env vars)
+        - {name: DATABRICKS_WAREHOUSE_ID, default: "${var.warehouse_id}"}
+        - {name: MLFLOW_EXPERIMENT_ID, default: "${var.experiment_id}"}
+      tasks:
+        - task_key: benchmark_models
+          notebook_task:
+            notebook_path: ../notebooks/01_benchmark_models.py
+    viewo_demo_prepare:
+      name: viewo-demo-prepare
+      description: "Demo control: re-anchor the time-relative network data to the demo day (selective pipeline refresh) → re-sync Lakebase serving"
+      tags: {project: viewo-agentic-care}
+      max_concurrent_runs: 1
+      parameters:
+        - {name: anchor, default: ""}          # YYYY-MM-DD; empty = today (Europe/Dublin)
+        - {name: pipeline_id, default: "${resources.pipelines.viewo_care_lakehouse.id}"}
+        - {name: DATABRICKS_WAREHOUSE_ID, default: "${var.warehouse_id}"}
+      tasks:
+        - task_key: prepare_network_data
+          notebook_task:
+            notebook_path: ../notebooks/03_prepare_demo_day.py
+        - task_key: refresh_serving
+          depends_on: [{task_key: prepare_network_data}]
+          notebook_task:
+            notebook_path: ../notebooks/00_refresh_serving.py

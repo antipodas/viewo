@@ -1,0 +1,6 @@
+# Pinned to the versions verified end to end on the deployed app; bump deliberately, then re-run tools/remote_test.py.
+mcp==1.30.0
+databricks-sdk==0.154.0
+uvicorn==0.54.0
+psycopg[binary,pool]==3.3.6
+psycopg-pool==3.3.3

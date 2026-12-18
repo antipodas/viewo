@@ -1,0 +1,5 @@
+primary_intent,period,interactions,containment_pct
+billing_query,before prompt v2,3432,59.6
+billing_query,after prompt v2,5952,68.3
+wifi_issue,before prompt v2,2167,55.6
+wifi_issue,after prompt v2,3580,70.1

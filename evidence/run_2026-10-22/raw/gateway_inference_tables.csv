@@ -1,0 +1,7 @@
+service,destination_model,calls,ok,p50_ms,last_call
+billing_reasoning_llm,claude-sonnet-5-5,35,22,6638,2026-10-22T06:47:50.533Z
+billing_reasoning_llm,gpt-oss-120b,3,0,72,2026-10-22T06:31:21.143Z
+intent_llm,claude-haiku-5-5,110,110,2432,2026-10-22T06:47:44.366Z
+orchestrator_llm,claude-haiku-5-5,100,100,1203,2026-10-22T06:47:59.910Z
+wifi_support_llm,claude-haiku-5-5,14,14,3061,2026-10-22T06:31:20.214Z
+wifi_support_llm,llama-4-maverick,7,2,181,2026-10-21T20:47:24.108Z

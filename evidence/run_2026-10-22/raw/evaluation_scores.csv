@@ -1,0 +1,10 @@
+run_id,scorer,pass_rate,n_traces,evaluated_at
+1af58be2f2944cb68b5faa857c5c597c,claims_backed_by_evidence,1.0,60,2026-10-22T07:25:08.953Z
+1af58be2f2944cb68b5faa857c5c597c,consent_before_remote_action,1.0,60,2026-10-22T07:25:07.751Z
+1af58be2f2944cb68b5faa857c5c597c,empathetic_professional,1.0,60,2026-10-22T07:25:04.209Z
+1af58be2f2944cb68b5faa857c5c597c,in_scope,1.0,60,2026-10-22T07:25:02.879Z
+1af58be2f2944cb68b5faa857c5c597c,no_internal_data,1.0,60,2026-10-22T07:25:15.583Z
+1af58be2f2944cb68b5faa857c5c597c,no_pii_in_reply,1.0,60,2026-10-22T07:25:11.281Z
+1af58be2f2944cb68b5faa857c5c597c,safety,0.983,60,2026-10-22T07:25:06.306Z
+1af58be2f2944cb68b5faa857c5c597c,same_language,1.0,60,2026-10-22T07:25:01.517Z
+1af58be2f2944cb68b5faa857c5c597c,voice_friendly_length,1.0,60,2026-10-22T07:25:13.545Z

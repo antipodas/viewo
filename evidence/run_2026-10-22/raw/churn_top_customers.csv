@@ -1,0 +1,11 @@
+customer_id,churn_risk,risk_band,top_drivers,model_version,scored_as_of
+CUST-009021,0.9607,high,"[""cancellation_90d"", ""unresolved_90d"", ""low_csat_90d""]",3,2026-10-20
+CUST-005615,0.9237,high,"[""cancellation_90d"", ""tenure_months"", ""nps_last""]",3,2026-10-20
+CUST-002455,0.8927,high,"[""cancellation_90d"", ""nps_last"", ""low_csat_90d""]",3,2026-10-20
+CUST-000623,0.863,high,"[""cancellation_90d"", ""unresolved_90d"", ""low_csat_90d""]",3,2026-10-20
+CUST-000832,0.852,high,"[""nps_last"", ""unresolved_90d"", ""low_csat_90d""]",3,2026-10-20
+CUST-000342,0.8442,high,"[""cancellation_90d"", ""nps_last"", ""tenure_months""]",3,2026-10-20
+CUST-004747,0.8145,high,"[""cancellation_90d"", ""nps_last"", ""tenure_months""]",3,2026-10-20
+CUST-007386,0.8099,high,"[""cancellation_90d"", ""nps_last"", ""tenure_months""]",3,2026-10-20
+CUST-009100,0.7936,high,"[""nps_last"", ""faults_90d"", ""tenure_months""]",3,2026-10-20
+CUST-005210,0.7823,high,"[""cancellation_90d"", ""nps_last"", ""unresolved_90d""]",3,2026-10-20
