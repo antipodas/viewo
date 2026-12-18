@@ -28,13 +28,17 @@ from decimal import Decimal
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
 import db
 
 CLAIM_AUTO_APPROVAL_LIMIT_EUR = float(os.getenv("CLAIM_AUTO_APPROVAL_LIMIT_EUR", "50"))
 DEMO_CONTROLS = os.getenv("VIEWO_DEMO_CONTROLS", "off") == "on"  # enables ops_reset_demo (demo workspace only)
 DEMO_ROUTER = os.getenv("VIEWO_DEMO_ROUTER", "VSH6-004217")      # golden customer's router
-mcp = FastMCP("viewo-bss-oss", stateless_http=True, json_response=True)
+# The Databricks Apps proxy authenticates the caller and forwards the public app hostname. FastMCP turns on DNS-rebinding
+# protection by default for localhost, which then answers every public Host header with 421 Misdirected Request.
+mcp = FastMCP("viewo-bss-oss", stateless_http=True, json_response=True,
+              transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False))
 
 
 def _clean(v: Any) -> Any:
