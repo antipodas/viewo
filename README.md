@@ -323,3 +323,7 @@ The evaluation checks the behaviour of the deployed agents on real traces.
 ---
 
 Built by Pedro Algaba.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE). Copyright 2026 Pedro Algaba.
