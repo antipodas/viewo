@@ -143,10 +143,12 @@ Notes. `sql/30_observability_views.sql` needs the `ops.lb_*_history` tables, whi
 a dependency of the agent app and refuses to be created while any of its tables is missing. `sql/05_bootstrap_from_scratch.sql`
 breaks that cycle with empty placeholder views, and step 8 replaces them.
 
-**Teardown:** `databricks bundle destroy -t <target> --auto-approve`, then delete the Lakebase project with
-`databricks postgres delete-project projects/viewo-care --purge` (destroy only soft-deletes, so the id stays reserved), then rename
-and delete the MLflow experiment (a soft-deleted experiment keeps its name), then delete the workspace folder. The secret scope is
-kept on purpose.
+**Teardown:** `scripts/teardown.sh <profile> --dry-run` checks what is left (read-only), and `scripts/teardown.sh <profile>` deletes
+it. The script removes every object by name, in dependency order, then checks again. `databricks bundle destroy` alone is not enough:
+it does not know the Lakebase project, its synced tables and Lakehouse Sync configs, the MLflow experiment, the AI Gateway model
+services, or the objects that the notebooks, SQL files and setup scripts create at runtime. The Lakebase project needs `--purge`, and
+the experiment is renamed before it is deleted so its name is free again. The secret scope is removed too, unless you pass
+`--keep-secret-scope`. The README's "Clean up" section has the details.
 
 ## Iterating on an existing workspace
 
