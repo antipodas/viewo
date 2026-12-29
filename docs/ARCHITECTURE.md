@@ -51,7 +51,7 @@ ones that shape the architecture:
 |---|---|---|
 | D1 | One Lakeflow SDP pipeline for every source | lineage, incremental ingestion, DQ metrics in the event log for free |
 | D2 | Document AI **inside** the pipeline (`ai_parse_document` + `ai_extract` with citations) | parse once; bounding boxes make the refund defensible on the customer's own PDF |
-| D4 | Raw PII only in bronze; PIN as a salted hash | identity can be verified without the PIN ever reaching agents, prompts or traces |
+| D4 | Raw PII only in bronze; PIN as a salted hash | identity is verified by comparing hashes, so no clear PIN is stored in silver, gold or Lakebase. The PIN the caller says still passes through the intent prompt and that turn's traces |
 | D6 | Agents read **Lakebase synced tables**, not the warehouse | ~7 ms (median, measured) vs 1-2 s per lookup; a voice turn makes 11+ lookups |
 | D8 | Agents **write** to Lakebase; Lakehouse Sync brings it back to UC | transactional hot path + analytics without pipeline code |
 | D11 | Pro-code LangGraph; deterministic nodes for money and equipment | auditable and unit-testable; the LLM never decides identity, consent or refund limits |

@@ -272,7 +272,8 @@ The app's robot account can only read the finished products, never the raw or cl
 
 🔵 **Expert version.** ([`evidence/history/first_deployment_2026-10-20/governance.md`](../evidence/history/first_deployment_2026-10-20/governance.md))
 - **PIN as a hash**: silver/gold hold only `pin_hash`; `crm_verify_identity` hashes what the customer said and compares · it
-  returns a boolean. Agents, prompts, traces and Lakebase never see a clear PIN.
+  returns a boolean. Silver, gold and Lakebase never store a clear PIN. The PIN the caller says does pass through the intent
+  prompt and that turn's MLflow traces, so treat traces as sensitive.
 - **Tags**: governed tag `pii ∈ {EMAIL, PHONE, …}` (workspace tag policy) and custom `viewo_pii = credential | bank_account |
   date_of_birth | credential_hash`; schema/table tags `classification`, `data_owner`, `contains_raw_pii`, `serving = lakebase`.
 - **Column mask** `viewo_care.governance.mask_contact` on `silver.customers.email` (clear only for `admins` or the account

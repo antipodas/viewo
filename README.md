@@ -37,7 +37,8 @@ The demo follows one caller, the golden customer in the synthetic data, through 
 1. **Perception.** The speech is transcribed and the orchestrator reads the intents (a billing question and a connectivity problem)
    through a guarded model service. It asks for the customer's national ID first, before it reveals anything about the account.
 2. **Identity.** The national ID finds the account by hash. The four-digit PIN is checked by a hash comparison inside the MCP server,
-   so neither the PIN nor the ID is ever sent to a model.
+   and the full profile is only loaded once it matches. Only hashes are stored outside the raw landing zone. The caller still says both
+   out loud, so they do pass through speech to text, the intent model that extracts them, and that turn's traces.
 3. **Two specialists in parallel.** A billing agent compares the bill with the rating records and explains the difference line by
    line. A tech support agent reads the router telemetry, searches the support manual and the known-issues list.
 4. **Actions with rules.** The billing agent can refund a charge only with call-record evidence and only up to €50 without a human.
